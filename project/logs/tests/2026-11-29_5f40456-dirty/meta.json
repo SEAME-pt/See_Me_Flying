@@ -1,0 +1,29 @@
+{
+  "kind": "tests",
+  "name": null,
+  "date": "2026-11-29T18:24:33+00:00",
+  "host": "joao-barros-Vostro-5568",
+  "commit": "5f40456cd4633ae355a2d7684dc66b82d12bd3a0",
+  "commit_short": "5f40456",
+  "commit_subject": "Merge pull request #290 from SEAME-pt/feature/colision_basics",
+  "branch": "feature/computer-flight",
+  "uncommitted_code": [
+    "project/ros2/src/drone_fc_bridge/src/fc_bridge.cpp",
+    "project/ros2/src/drone_fc_bridge/src/inav_decode.hpp",
+    "project/ros2/src/drone_fc_bridge/src/inav_link.cpp",
+    "project/ros2/src/drone_fc_bridge/src/inav_link.hpp",
+    "project/ros2/src/drone_fc_bridge/src/inav_sticks.cpp",
+    "project/ros2/src/drone_fc_bridge/src/inav_sticks.hpp",
+    "project/ros2/src/drone_fc_bridge/test/test_inav_link.cpp",
+    "project/ros2/src/drone_fc_bridge/test/test_inav_rc.py",
+    "project/ros2/src/drone_fc_bridge/test/test_inav_sticks.cpp",
+    "project/ros2/src/drone_interfaces/msg/FcStatus.msg"
+  ],
+  "uncommitted_other": [
+    "project/scripts/bench_common.sh",
+    "project/scripts/bench_rc_armed.sh",
+    "project/scripts/bench_rc_override.sh",
+    "project/scripts/motor_music/sing.sh",
+    "docs/First_Computer_Flight.md"
+  ]
+}

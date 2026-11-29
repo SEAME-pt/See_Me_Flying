@@ -72,12 +72,12 @@ void InavLink::set_sticks(std::optional<msp::Sticks> sticks)
   sticks_stamp_ = Clock::now();
 }
 
-std::optional<bool> LinkState::rc_override_active() const
+std::optional<bool> LinkState::mode_active(const std::string & box) const
 {
   if (!boxes || !status.value) {
     return std::nullopt;
   }
-  const auto index = boxes->index_of(BOX_MSP_RC_OVERRIDE);
+  const auto index = boxes->index_of(box);
   if (!index) {
     return std::nullopt;
   }

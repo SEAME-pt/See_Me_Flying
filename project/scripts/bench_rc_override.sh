@@ -34,7 +34,7 @@ echo "for the whole run, INAV Configurator closed, USB unplugged."
 ask "Join the laptop to the drone's Wi-Fi (192.168.4.1)"
 
 start_bag
-start_bridge true
+start_bridge true true   # props off: raw throttle, no NAV ALTHOLD
 sleep 4
 wait_link "connected"
 
@@ -80,7 +80,7 @@ sleep 4
 look "4 listen-only bridge (expect pitch 1500: back to the radio)"
 stop_pub
 stop_bridge
-start_bridge true
+start_bridge true true   # props off: raw throttle, no NAV ALTHOLD
 sleep 4
 
 # 5. Wi-Fi drops: no frames, back to the radio; on reconnect, ROS again

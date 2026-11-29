@@ -43,4 +43,12 @@ msp::Sticks sticks_from_setpoint(const VelocitySetpoint & sp, const StickConfig 
   s.yaw = stick(sp.yaw_rate, cfg.full_yaw, -1);
   return s;
 }
+
+msp::Sticks gate_throttle(msp::Sticks s, bool althold_active)
+{
+  if (!althold_active) {
+    s.throttle = msp::RC_MIN_US;
+  }
+  return s;
+}
 }  // namespace inav

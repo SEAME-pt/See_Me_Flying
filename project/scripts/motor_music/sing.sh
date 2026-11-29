@@ -98,7 +98,7 @@ start_bag
 mark "sing start (idle)"
 in_dev_bg "exec python3 $TMP/sing.py $SING_ARGS >> $TMP/sing.log 2>&1"
 sleep 3   # sing.py is publishing idle before the bridge starts
-start_bridge true
+start_bridge true true   # props off: raw throttle, no NAV ALTHOLD
 sleep 4
 wait_link "connected (expect armed False, throttle 1000)"
 

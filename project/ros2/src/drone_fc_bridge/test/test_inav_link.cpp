@@ -441,6 +441,20 @@ TEST(InavLink, ModeOnFromTheStatusBit)
   EXPECT_FALSE(s.rc_override_active());
 }
 
+TEST(InavLink, AltholdFromItsOwnBit)
+{
+  inav::LinkState s;
+  EXPECT_FALSE(s.althold_active());   // nothing known yet
+  s.boxes = inav::BoxNames{{"ARM", "ANGLE", "NAV ALTHOLD", "MSP RC OVERRIDE"}};
+  s.status.value = inav::Status{};
+  s.status.value->box_mode_flags = 1u << 3;   // override only
+  EXPECT_EQ(s.althold_active(), false);
+  EXPECT_EQ(s.rc_override_active(), true);
+  s.status.value->box_mode_flags = 1u << 2;
+  EXPECT_EQ(s.althold_active(), true);
+  EXPECT_EQ(s.rc_override_active(), false);
+}
+
 TEST(InavLink, SendsTheCycleAtOnce)
 {
   // This FC answers only once 4 requests are waiting: a client that waits for

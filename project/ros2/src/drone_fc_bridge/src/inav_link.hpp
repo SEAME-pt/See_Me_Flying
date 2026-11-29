@@ -85,9 +85,11 @@ struct LinkState
   std::optional<msp::Sticks> last_sticks;   // the last ones sent
   uint64_t sticks_sent{0};
 
-  // INAV's MSP RC OVERRIDE mode, from the last status: nullopt until both the
-  // mode list and a status arrived, or if the build lacks the mode.
-  std::optional<bool> rc_override_active() const;
+  // A mode (BOX_* name) from the last status: nullopt until both the mode
+  // list and a status arrived, or if the build lacks the mode.
+  std::optional<bool> mode_active(const std::string & box) const;
+  std::optional<bool> rc_override_active() const {return mode_active(BOX_MSP_RC_OVERRIDE);}
+  std::optional<bool> althold_active() const {return mode_active(BOX_NAV_ALTHOLD);}
 
   uint64_t requests{0};
   uint64_t replies{0};
