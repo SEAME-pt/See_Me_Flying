@@ -19,7 +19,7 @@ build: ## Rebuild the image (after changing project/Dockerfile)
 	@$(SCRIPTS)/make-env.sh
 	$(COMPOSE) build
 
-down: ## Stop and remove the dev container (and monitoring and dashboard, if running)
+down: ## Stop and remove the dev container (and monitoring/dashboard, if running)
 	$(COMPOSE) --profile monitoring --profile dashboard down
 
 clean-volumes: ## Stop everything and delete the volumes (Gazebo model cache, Prometheus and Grafana data)
@@ -58,15 +58,11 @@ sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
 
-# xhost: Gazebo's server renders the FPV camera on this display; without access
-# it falls back to EGL, which fails on some GPUs (NVIDIA here) and crashes.
-# Its own ROS domain and Gazebo partition: on a shared network (the school Wi-Fi)
-# a teammate's sim on domain 6 would mix its clock, drone and topics into this one.
+# Own ROS domain and Gazebo partition: teammates' sims on domain 6 can't mix in.
 SIM_DOMAIN ?= 60
-sim-dashboard: ws dashboard ## Gazebo + the Foxglove dashboard, isolated (video, motors, battery) [ARGS="radio:=false demo:=true"] [SIM_DOMAIN=60]
+sim-dashboard: ws dashboard ## Gazebo + Foxglove dashboard [ARGS="radio:=false demo:=true"]
 	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
-	@echo "Other terminals (make shell, rqt_graph) see this sim only after:"
-	@echo "  export ROS_DOMAIN_ID=$(SIM_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
+	@echo "To join: export ROS_DOMAIN_ID=$(SIM_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 	$(COMPOSE) exec -e DISPLAY=$$DISPLAY -e ROS_DOMAIN_ID=$(SIM_DOMAIN) \
 		-e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e GZ_PARTITION=dashboard_$$(hostname) \
 		$(SERVICE) bash -c 'cd ~/ros2_ws && \
@@ -89,16 +85,12 @@ monitor: ## Prometheus + Grafana: the drone dashboard on http://localhost:3000
 monitor-stop: ## Stop Prometheus and Grafana (their data is kept)
 	$(COMPOSE) --profile monitoring rm -sf prometheus grafana
 
-# ========== Foxglove dashboard (Lichtblick, monitoring/lichtblick/) ==========
+# ========== Foxglove dashboard (Lichtblick) ==========
 
-# Recreated every time: Lichtblick writes the layout into its page once, when
-# the container is created, so a restarted one keeps the old layout.
-dashboard: ## Lichtblick on http://localhost:8080; start the stack with foxglove:=true
+# Recreated so a changed layout is picked up.
+dashboard: ## Lichtblick on http://localhost:8080 (stack needs foxglove:=true)
 	$(COMPOSE) --profile dashboard up -d --force-recreate lichtblick
 	@echo "Dashboard: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
-	@echo "Data appears once the stack runs with foxglove:=true (foxglove_bridge, port 8765)"
-	@echo "From another device: replace localhost with this machine's IP (private network only)"
-	@echo "Old layout showing? Layouts > import monitoring/lichtblick/default-layout.json"
 
 # ========== real drone (laptop on the drone's Wi-Fi) ==========
 
