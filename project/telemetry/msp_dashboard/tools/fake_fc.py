@@ -7,6 +7,10 @@ dashboard (or CI) without the drone.
 
 MSP_SET_MOTOR is accepted and echoed back by MSP_MOTOR while disarmed, like
 INAV's motor test. --no-arm keeps the fake FC disarmed the whole time.
+
+A 20 s cycle, like the radio on our drone: PREARM (SE, channel 6) is pressed at
+8 s, ARM (SD, channel 5) is on from 10 s to 20 s, and the MSP RC OVERRIDE switch
+(SA, channel 7) is on from 13 s to 17 s, so INAV reports that mode active.
 """
 import argparse
 import math
@@ -54,6 +58,8 @@ def handle_command(cmd, payload):
 def reply(cmd, t):
     s = math.sin(t)
     armed = not NEVER_ARM and int(t) % 20 >= 10
+    prearm = not NEVER_ARM and 8 <= int(t) % 20 < 11
+    override = armed and 13 <= int(t) % 20 < 17
     if cmd == 1:
         return struct.pack("<BBB", 0, 2, 5)
     if cmd == 2:
@@ -79,16 +85,19 @@ def reply(cmd, t):
         return struct.pack("<9h", int(20 * s), -15, 512, int(40 * s), 3, -2, 210, -33, 400)
     if cmd == 105:
         return struct.pack("<16H", 1500 + int(200 * s), 1500, 1000 + (400 if armed else 0), 1500,
-                           1800 if armed else 1000, 1000, 1500, 1000, *([1500] * 8))
+                           1800 if armed else 1000, 1800 if prearm else 1000,
+                           1800 if override else 1000, 1000, *([1500] * 8))
     if cmd == 104:
         if not armed:
             return struct.pack("<8H", *MOTOR_TEST)
         m = 1350 + int(50 * s)
         return struct.pack("<8H", m, m + 10, m - 5, m + 3, 0, 0, 0, 0)
     if cmd == 0x2000:
-        modes = 0b10 | (0b1 if armed else 0) | (0b100000 if armed else 0)
+        # Bits are positions in BOXES: ARM 0, ANGLE 1, NAV POSHOLD 5, MSP RC OVERRIDE 7.
+        modes = 0b10 | (0b1 if armed else 0) | (0b100000 if armed else 0) | (0b10000000 if override else 0)
         arming = (1 << 2) | (1 << 3) if armed else (1 << 3) | (1 << 14) | (1 << 8)
-        return struct.pack("<HHHHBI", 1000, 0, 0b110001, 23, 0, arming) + struct.pack("<I", modes) + b"\x00"
+        # INAV 9.1: the mode bitmask is two 32-bit words, then the mixer profile (22 bytes)
+        return struct.pack("<HHHHBI", 1000, 0, 0b110001, 23, 0, arming) + struct.pack("<II", modes, 0) + b"\x00"
     if cmd == 0x2002:
         volts = int(1640 - t * 2) % 400 + 1300
         state = 0 if volts > 1450 else 1

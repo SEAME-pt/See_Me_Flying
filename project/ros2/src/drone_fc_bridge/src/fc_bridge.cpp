@@ -279,6 +279,7 @@ private:
         static_cast<float>(seconds_since(s.last_reply));
       st.rc_override_active = s.rc_override_active().value_or(false);
       st.rc_sent = s.sending_sticks;
+      st.arming_blockers = inav::arming_blocker_names(arming_flags_);
     }
     status_pub_->publish(st);
   }
@@ -471,6 +472,11 @@ private:
         RCLCPP_INFO(get_logger(), armed_ ? "INAV reports armed" : "INAV reports disarmed");
         status_changed = true;
       }
+      const uint32_t blockers = s.status.value->arming_blockers();
+      if ((arming_flags_ & inav::ARMING_BLOCKERS) != blockers) {
+        status_changed = true;
+      }
+      arming_flags_ = s.status.value->arming_flags;
     }
     if (link_ok_ != s.link_ok) {
       link_ok_ = s.link_ok;
@@ -656,6 +662,7 @@ private:
   bool link_ok_{false};
   bool rc_override_{false};          // parameter: send setpoints as sticks
   bool rc_override_active_{false};   // INAV's mode, as last reported
+  uint32_t arming_flags_{0};          // INAV's, as last reported (inav backend)
   bool rc_sent_{false};
   uint64_t seen_status_{0}, seen_pose_{0}, seen_flow_{0}, seen_range_{0}, seen_analog_{0};
   uint64_t seen_rc_{0}, seen_motors_{0};

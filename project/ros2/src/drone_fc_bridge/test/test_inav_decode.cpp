@@ -287,6 +287,8 @@ TEST(Decode, Status)
   EXPECT_FALSE(s->armed());
   // Blocked by sensors calibrating (9), no RC link (18) and no prearm (28).
   EXPECT_EQ(s->arming_blockers(), (1u << 9) | (1u << 18) | (1u << 28));
+  EXPECT_EQ(inav::arming_blocker_names(s->arming_flags),
+    (std::vector<std::string>{"sensors_calibrating", "rc_link", "no_prearm"}));
   EXPECT_FALSE(s->rangefinder_present());
   EXPECT_TRUE(s->opflow_present());
   EXPECT_TRUE(s->hardware_ok());

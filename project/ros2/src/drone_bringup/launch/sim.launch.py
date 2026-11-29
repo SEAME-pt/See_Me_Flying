@@ -23,6 +23,7 @@ TO_WATCHDOG = [('setpoint_velocity', '/fc/setpoint_velocity')]
 PACKAGES = ['ros_gz_sim', 'ros_gz_bridge', 'drone_fc_bridge', 'drone_safety', 'drone_mission',
             'drone_monitoring', 'joy', 'drone_sim', 'drone_teleop']
 REAL_PACKAGES = ['drone_fc_bridge', 'drone_safety', 'drone_mission', 'drone_monitoring']
+DASHBOARD_PACKAGES = ['foxglove_bridge', 'drone_dashboard', 'image_transport']   # foxglove:=true
 
 # camera:=follow. The window loads before the drone is in its scene, so its config
 # cannot start following (offset and smoothing do come from follow.config).
@@ -60,8 +61,9 @@ def check_before_starting(sim, foxglove):
     # Both run before any process starts. A missing package found later, mid-launch,
     # used to leave the already-started Gazebo orphaned; a second launch then ran
     # two sims in one partition and fc_bridge read both drones in turn (flicker).
-    # foxglove_bridge only when asked for: an image built before it still launches.
-    for package in (PACKAGES if sim else REAL_PACKAGES) + ['foxglove_bridge'] * foxglove:
+    # The dashboard's only when asked for: an image built before foxglove_bridge
+    # was added still launches.
+    for package in (PACKAGES if sim else REAL_PACKAGES) + DASHBOARD_PACKAGES * foxglove:
         try:
             get_package_share_directory(package)
         except LookupError:
@@ -77,6 +79,10 @@ def setup(context):
     def arg(name):
         return LaunchConfiguration(name).perform(context)
     sim = arg('backend') == 'sim'
+    msp = arg('msp')
+    if msp and (sim or msp.count(':') != 1 or not msp.split(':')[1].isdigit()):
+        raise RuntimeError(f'msp:={msp}: give host:port (e.g. 127.0.0.1:5760), '
+                           'with backend:=inav only')
     radio = arg('radio') == 'true'
     source = arg('source')
     foxglove = arg('foxglove') == 'true'
@@ -136,6 +142,12 @@ def setup(context):
             package='drone_sim', executable='flow_model',
             parameters=[params, clock, {'surfaces_file': surfaces}], output='screen',
         ))
+        # What INAV sends and Gazebo has no part for: fc/motors from the rotor
+        # speeds, fc/battery from a battery model, fc/rc from the radio (drone_sim).
+        actions.append(Node(
+            package='drone_sim', executable='fc_telemetry',
+            parameters=[params, clock], output='screen',
+        ))
         # Estimator v1: fc/odom from flow, range and attitude (drone_sim).
         actions.append(Node(
             package='drone_sim', executable='estimator',
@@ -145,7 +157,9 @@ def setup(context):
     actions.append(Node(
         package='drone_fc_bridge', executable='fc_bridge', output='screen',
         parameters=[params, clock, {'backend': arg('backend'),
-                                    'armed_at_start': not radio_arms}],
+                                    'armed_at_start': not radio_arms}]
+        # msp:=host:port, e.g. fake_fc.py (make fake-drone); else the drone's ESP.
+        + ([{'msp_host': msp.split(':')[0], 'msp_port': int(msp.split(':')[1])}] if msp else []),
     ))
     # Watches the setpoint stream into fc_bridge: warns when it stops for timeout_s
     # and when it comes back. Mandatory; only logs (fc_bridge's timeout sends zero).
@@ -172,6 +186,22 @@ def setup(context):
         actions.append(Node(
             package='foxglove_bridge', executable='foxglove_bridge',
             parameters=[params, clock], output='screen',
+        ))
+        # What the dashboard shows: labels with NO DATA when stale, battery
+        # percent, the drone with its motor bars. Only listens.
+        actions.append(Node(
+            package='drone_dashboard', executable='dashboard',
+            parameters=[params, clock], output='screen',
+        ))
+        # The FPV video as JPEG on one topic for both backends, so the layout
+        # needs no change: Gazebo's camera, or the receiver (perception.launch.py).
+        actions.append(Node(
+            package='image_transport', executable='republish', name='fpv_republish',
+            parameters=[params, clock, {'in_transport': 'raw', 'out_transport': 'compressed'}],
+            # The transport's own topic: remapping 'out' does not carry over to it.
+            remappings=[('in', '/camera/image' if sim else '/image_raw'),
+                        ('out/compressed', '/dashboard/fpv/compressed')],
+            output='screen',
         ))
 
     # demo:=true runs a scripted flight for the source; without it nothing flies
@@ -233,6 +263,10 @@ def generate_launch_description():
                               description='true: the Foxglove dashboard on port 8765, '
                                           'read-only and without login (private networks '
                                           'only)'),
+        DeclareLaunchArgument('msp', default_value='',
+                              description='backend:=inav only: host:port of the flight '
+                                          "controller's MSP, e.g. 127.0.0.1:5760 for "
+                                          "fake_fc.py. Empty: the drone's ESP"),
         DeclareLaunchArgument('headless', default_value='false', choices=['true', 'false'],
                               description='Sim only. true: Gazebo without its window '
                                           '(server only), for CI and the nightly tests'),

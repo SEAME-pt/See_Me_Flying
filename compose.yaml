@@ -73,8 +73,10 @@ services:
     profiles: [dashboard]
     ports:
       - "8080:8080"
+    command: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
     volumes:
       - ./monitoring/lichtblick/default-layout.json:/lichtblick/default-layout.json:ro
+      - ./monitoring/lichtblick/Caddyfile:/etc/caddy/Caddyfile:ro
 
 volumes:
   gz-cache:

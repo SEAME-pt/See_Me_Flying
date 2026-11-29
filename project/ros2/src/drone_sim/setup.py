@@ -31,6 +31,7 @@ setup(
             'depth_view = drone_sim.depth_view:main',
             'sweep_view = drone_sim.sweep_view:main',
             'path_viz = drone_sim.path_viz_node:main',
+            'fc_telemetry = drone_sim.fc_telemetry_node:main',
         ],
     },
 )

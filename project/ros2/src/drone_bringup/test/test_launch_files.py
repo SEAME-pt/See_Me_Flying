@@ -7,7 +7,7 @@ include it creates only record what they were given: which program,
 which parameters, which remaps, and what goes to Gazebo. Nothing runs, so this
 takes about a second and needs no Gazebo.
 
-CI installs no Gazebo, ros_gz, joy or foxglove_bridge (it installs build and test
+CI installs no Gazebo, ros_gz, joy, foxglove_bridge or image_transport (it installs build and test
 dependencies only), so for those packages a made-up install path is used, and their
 programs are checked only where they are installed (the dev container).
 
@@ -39,7 +39,7 @@ import yaml
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 LAUNCH_FILE = PACKAGE_DIR / 'launch' / 'sim.launch.py'
 # Runtime-only packages that CI does not install.
-NOT_IN_CI = {'ros_gz_sim', 'ros_gz_bridge', 'joy', 'foxglove_bridge'}
+NOT_IN_CI = {'ros_gz_sim', 'ros_gz_bridge', 'joy', 'foxglove_bridge', 'image_transport'}
 
 
 # ---------- running setup() without starting anything ----------
@@ -170,7 +170,7 @@ def remaps(node):
 def test_default_is_the_sim_with_the_radio_and_the_mission():
     actions = launch()
     assert set(started(actions)) == {
-        'parameter_bridge', 'flow_model', 'estimator', 'fc_bridge', 'watchdog',
+        'parameter_bridge', 'flow_model', 'fc_telemetry', 'estimator', 'fc_bridge', 'watchdog',
         'safety_manager', 'metrics_exporter', 'mission', 'joy_node', 'radio_teleop'}
     assert len(gazebo(actions)) == 2      # server and window
 
@@ -216,8 +216,17 @@ def test_nothing_flies_without_a_source(arguments):
 def test_foxglove_only_when_asked():
     # No login on the bridge: it never starts on its own.
     for backend in ('sim', 'inav'):
-        assert 'foxglove_bridge' not in started(launch(backend=backend)), backend
-        assert 'foxglove_bridge' in started(launch(backend=backend, foxglove='true')), backend
+        dashboard = {'foxglove_bridge', 'dashboard', 'republish'}
+        assert not dashboard & set(started(launch(backend=backend)))
+        assert dashboard <= set(started(launch(backend=backend, foxglove='true'))), backend
+
+
+def test_the_dashboard_video_comes_from_the_backends_camera():
+    # One topic for the layout: Gazebo's camera in the sim, the receiver on the drone.
+    for backend, camera in (('sim', '/camera/image'), ('inav', '/image_raw')):
+        video = started(launch(backend=backend, foxglove='true'))['republish']
+        assert remaps(video) == {'in': camera,
+                                 'out/compressed': '/dashboard/fpv/compressed'}, backend
 
 
 def test_foxglove_is_read_only():
@@ -330,8 +339,8 @@ def test_other_programs_are_installed():
         except LookupError:
             pass
     if not here:
-        pytest.skip('ros_gz_bridge, joy and foxglove_bridge are not installed here (CI); '
-                    'the dev container checks them')
+        pytest.skip('ros_gz_bridge, joy, foxglove_bridge and image_transport are not '
+                    'installed here (CI); the dev container checks them')
     assert all(os.access(p, os.X_OK) for p in here), here
 
 
@@ -364,7 +373,7 @@ def test_every_package_it_starts_is_checked_first():
         sim = arguments['backend'] == 'sim'
         checked = set(module.PACKAGES if sim else module.REAL_PACKAGES)
         if arguments['foxglove'] == 'true':
-            checked.add('foxglove_bridge')
+            checked |= set(module.DASHBOARD_PACKAGES)
         used = {n['package'] for n in started(launch(**arguments)).values()}
         if sim:
             used.add('ros_gz_sim')
@@ -382,6 +391,18 @@ def test_foxglove_bridge_is_needed_only_with_foxglove():
     assert started(launch(missing=['foxglove_bridge']))
     with pytest.raises(RuntimeError, match='foxglove_bridge'):
         launch(foxglove='true', missing=['foxglove_bridge'])
+
+
+def test_msp_points_fc_bridge_at_another_flight_controller():
+    # make fake-drone: backend:=inav against fake_fc.py instead of the drone's ESP.
+    fc = values(started(launch(backend='inav', msp='127.0.0.1:5760'))['fc_bridge'])
+    assert (fc['msp_host'], fc['msp_port']) == ('127.0.0.1', 5760)
+    assert 'msp_host' not in values(started(launch(backend='inav'))['fc_bridge'])   # the ESP
+    for wrong in ({'backend': 'inav', 'msp': '127.0.0.1'},      # no port
+                  {'backend': 'inav', 'msp': 'host:port'},      # port not a number
+                  {'backend': 'sim', 'msp': '127.0.0.1:5760'}):  # the sim has no MSP
+        with pytest.raises(RuntimeError, match='host:port'):
+            launch(**wrong)
 
 
 def test_the_real_drone_needs_none_of_the_sim_packages():

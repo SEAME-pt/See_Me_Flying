@@ -1,46 +1,321 @@
 {
   "configById": {
     "Image!fpv": {
-      "imageMode": { "imageTopic": "/image_raw/compressed" }
+      "imageMode": {
+        "imageTopic": "/dashboard/fpv/compressed"
+      }
     },
-    "Indicator!armed": {
-      "path": "/fc/status.armed",
+    "3D!drone": {
+      "followTf": "dashboard",
+      "followMode": "follow-none",
+      "cameraState": {
+        "distance": 0.6,
+        "perspective": true,
+        "phi": 60,
+        "thetaOffset": 135,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0.1
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.01,
+        "far": 50
+      },
+      "topics": {
+        "/dashboard/drone": {
+          "visible": true
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "grid",
+          "layerId": "foxglove.Grid",
+          "frameId": "dashboard",
+          "size": 1,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        }
+      },
+      "scene": {
+        "transforms": {
+          "showLabel": false,
+          "axisScale": 0.04
+        }
+      }
+    },
+    "Indicator!fc": {
+      "path": "/dashboard/fc_state.data",
       "style": "background",
-      "fallbackColor": "#3c8d2f",
-      "fallbackLabel": "DISARMED",
-      "rules": [{ "operator": "=", "rawValue": "true", "color": "#d32f2f", "label": "ARMED" }]
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "ARMED",
+          "color": "#c62828",
+          "label": "ARMED"
+        },
+        {
+          "operator": "=",
+          "rawValue": "READY",
+          "color": "#2e7d32",
+          "label": "DISARMED (ready)"
+        },
+        {
+          "operator": "=",
+          "rawValue": "BLOCKED",
+          "color": "#ef6c00",
+          "label": "DISARMED (blocked)"
+        },
+        {
+          "operator": "=",
+          "rawValue": "TWO FC_BRIDGES",
+          "color": "#8e24aa",
+          "label": "2 FC_BRIDGES: another stack on this domain"
+        }
+      ]
     },
     "Indicator!link": {
-      "path": "/fc/status.link_ok",
+      "path": "/dashboard/link.data",
       "style": "background",
-      "fallbackColor": "#d32f2f",
-      "fallbackLabel": "NO LINK",
-      "rules": [{ "operator": "=", "rawValue": "true", "color": "#3c8d2f", "label": "LINK OK" }]
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "LINK OK",
+          "color": "#2e7d32",
+          "label": "LINK OK"
+        },
+        {
+          "operator": "=",
+          "rawValue": "NO LINK",
+          "color": "#c62828",
+          "label": "NO LINK"
+        }
+      ]
     },
-    "Plot!battery": {
+    "Indicator!sd": {
+      "path": "/fc/rc.channels[4]",
+      "style": "background",
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": ">=",
+          "rawValue": "1700",
+          "color": "#ef6c00",
+          "label": "ARM switch ON"
+        },
+        {
+          "operator": "<",
+          "rawValue": "1700",
+          "color": "#616161",
+          "label": "ARM switch off"
+        }
+      ]
+    },
+    "Indicator!se": {
+      "path": "/fc/rc.channels[5]",
+      "style": "background",
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": ">=",
+          "rawValue": "1700",
+          "color": "#ef6c00",
+          "label": "PREARM switch ON"
+        },
+        {
+          "operator": "<",
+          "rawValue": "1700",
+          "color": "#616161",
+          "label": "PREARM switch off"
+        }
+      ]
+    },
+    "Indicator!sa": {
+      "path": "/fc/rc.channels[6]",
+      "style": "background",
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": ">=",
+          "rawValue": "1700",
+          "color": "#ef6c00",
+          "label": "OVERRIDE switch ON"
+        },
+        {
+          "operator": "<",
+          "rawValue": "1700",
+          "color": "#616161",
+          "label": "OVERRIDE switch off"
+        }
+      ]
+    },
+    "Indicator!override": {
+      "path": "/fc/status.rc_override_active",
+      "style": "background",
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "true",
+          "color": "#ef6c00",
+          "label": "INAV: ROS flies"
+        },
+        {
+          "operator": "=",
+          "rawValue": "false",
+          "color": "#616161",
+          "label": "INAV: radio flies"
+        }
+      ]
+    },
+    "Gauge!battery": {
+      "path": "/dashboard/battery_percent.data",
+      "minValue": 0,
+      "maxValue": 100,
+      "colorMode": "colormap",
+      "colorMap": "red-yellow-green",
+      "gradient": [
+        "#0000ff",
+        "#ff00ff"
+      ],
+      "reverse": false
+    },
+    "Indicator!battery": {
+      "path": "/dashboard/battery_state.data",
+      "style": "background",
+      "fallbackColor": "#616161",
+      "fallbackLabel": "NO DATA",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "OK",
+          "color": "#2e7d32",
+          "label": "BATTERY OK"
+        },
+        {
+          "operator": "=",
+          "rawValue": "LOW",
+          "color": "#ef6c00",
+          "label": "BATTERY LOW"
+        },
+        {
+          "operator": "=",
+          "rawValue": "CRITICAL",
+          "color": "#c62828",
+          "label": "BATTERY CRITICAL"
+        }
+      ]
+    },
+    "Plot!cell": {
       "paths": [
-        { "value": "/fc/battery.voltage", "enabled": true, "timestampMethod": "receiveTime", "label": "Battery (V)" }
+        {
+          "value": "/dashboard/cell_voltage.data",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "Cell (V)"
+        },
+        {
+          "value": "/fc/battery.voltage",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "Pack (V)"
+        }
       ],
       "showLegend": true,
       "legendDisplay": "floating",
       "showPlotValuesInLegend": true,
       "isSynced": true,
       "xAxisVal": "timestamp",
-      "followingViewWidth": 60
+      "followingViewWidth": 30
+    },
+    "Plot!motors": {
+      "paths": [
+        {
+          "value": "/fc/motors.motors[0]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "M1"
+        },
+        {
+          "value": "/fc/motors.motors[1]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "M2"
+        },
+        {
+          "value": "/fc/motors.motors[2]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "M3"
+        },
+        {
+          "value": "/fc/motors.motors[3]",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "M4"
+        }
+      ],
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 30,
+      "minYValue": 1000,
+      "maxYValue": 2000
     },
     "Plot!height": {
       "paths": [
-        { "value": "/fc/range.range", "enabled": true, "timestampMethod": "receiveTime", "label": "Rangefinder (m)" }
+        {
+          "value": "/fc/range.range",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "Rangefinder (m)"
+        }
       ],
       "showLegend": true,
       "legendDisplay": "floating",
       "showPlotValuesInLegend": true,
       "isSynced": true,
       "xAxisVal": "timestamp",
-      "followingViewWidth": 60
+      "followingViewWidth": 30
     },
-    "RawMessages!status": {
-      "topicPath": "/fc/status",
+    "RawMessages!blockers": {
+      "topicPath": "/fc/status.arming_blockers",
       "expansion": "all"
     },
     "RosOut!log": {
@@ -50,36 +325,78 @@
   },
   "globalVariables": {},
   "userNodes": {},
-  "playbackConfig": { "speed": 1 },
+  "playbackConfig": {
+    "speed": 1
+  },
   "layout": {
     "direction": "row",
     "first": {
       "direction": "column",
       "first": "Image!fpv",
-      "second": "RosOut!log",
-      "splitPercentage": 70
+      "second": "3D!drone",
+      "splitPercentage": 55
     },
     "second": {
       "direction": "column",
       "first": {
         "direction": "row",
-        "first": "Indicator!armed",
+        "first": "Indicator!fc",
         "second": "Indicator!link",
-        "splitPercentage": 50
+        "splitPercentage": 60
       },
       "second": {
         "direction": "column",
-        "first": "Plot!battery",
+        "first": {
+          "direction": "row",
+          "first": "Indicator!sd",
+          "second": {
+            "direction": "row",
+            "first": "Indicator!se",
+            "second": {
+              "direction": "row",
+              "first": "Indicator!sa",
+              "second": "Indicator!override",
+              "splitPercentage": 50.0
+            },
+            "splitPercentage": 33.333333333333336
+          },
+          "splitPercentage": 25.0
+        },
         "second": {
           "direction": "column",
-          "first": "Plot!height",
-          "second": "RawMessages!status",
-          "splitPercentage": 45
+          "first": {
+            "direction": "row",
+            "first": "Gauge!battery",
+            "second": {
+              "direction": "column",
+              "first": "Indicator!battery",
+              "second": "Plot!cell",
+              "splitPercentage": 30
+            },
+            "splitPercentage": 40
+          },
+          "second": {
+            "direction": "column",
+            "first": "Plot!motors",
+            "second": {
+              "direction": "column",
+              "first": {
+                "direction": "row",
+                "first": "Plot!height",
+                "second": "RawMessages!blockers",
+                "splitPercentage": 50.0
+              },
+              "second": "RosOut!log",
+              "splitPercentage": 50.0
+            },
+            "splitPercentage": 33.333333333333336
+          },
+          "splitPercentage": 25.0
         },
-        "splitPercentage": 35
+        "splitPercentage": 20.0
       },
-      "splitPercentage": 15
+      "splitPercentage": 10
     },
-    "splitPercentage": 60
+    "splitPercentage": 55
   }
 }

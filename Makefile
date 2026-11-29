@@ -58,6 +58,20 @@ sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
 
+# xhost: Gazebo's server renders the FPV camera on this display; without access
+# it falls back to EGL, which fails on some GPUs (NVIDIA here) and crashes.
+# Its own ROS domain and Gazebo partition: on a shared network (the school Wi-Fi)
+# a teammate's sim on domain 6 would mix its clock, drone and topics into this one.
+SIM_DOMAIN ?= 60
+sim-dashboard: ws dashboard ## Gazebo + the Foxglove dashboard, isolated (video, motors, battery) [ARGS="radio:=false demo:=true"] [SIM_DOMAIN=60]
+	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
+	@echo "ROS_DOMAIN_ID=$(SIM_DOMAIN) for this sim: export it in any terminal that joins it"
+	$(COMPOSE) exec -e DISPLAY=$$DISPLAY -e ROS_DOMAIN_ID=$(SIM_DOMAIN) \
+		-e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e GZ_PARTITION=dashboard_$$(hostname) \
+		$(SERVICE) bash -c 'cd ~/ros2_ws && \
+		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
+		ros2 launch drone_bringup sim.launch.py foxglove:=true $(ARGS)'
+
 sim-wall: ws ## Gazebo: fly forward until something gets in the way [ARGS="speed:=0.3"]
 	bash $(SCRIPTS)/sim_wall.sh $(ARGS)
 
@@ -76,15 +90,14 @@ monitor-stop: ## Stop Prometheus and Grafana (their data is kept)
 
 # ========== Foxglove dashboard (Lichtblick, monitoring/lichtblick/) ==========
 
+# Recreated every time: Lichtblick writes the layout into its page once, when
+# the container is created, so a restarted one keeps the old layout.
 dashboard: ## Lichtblick on http://localhost:8080; start the stack with foxglove:=true
-	$(COMPOSE) --profile dashboard up -d lichtblick
+	$(COMPOSE) --profile dashboard up -d --force-recreate lichtblick
 	@echo "Dashboard: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
 	@echo "Data appears once the stack runs with foxglove:=true (foxglove_bridge, port 8765)"
 	@echo "From another device: replace localhost with this machine's IP (private network only)"
 	@echo "Old layout showing? Layouts > import monitoring/lichtblick/default-layout.json"
-
-dashboard-stop: ## Stop Lichtblick
-	$(COMPOSE) --profile dashboard rm -sf lichtblick
 
 # ========== real drone (laptop on the drone's Wi-Fi) ==========
 
@@ -117,6 +130,6 @@ motor-music: up ## PROPS OFF: make motor-music MODE=calibrate | MODE=play SONG=f
 	bash $(SCRIPTS)/motor_music/sing.sh $(MODE) $(if $(filter play,$(MODE)),"$(SONG)") $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy sim-wall sim-stop monitor monitor-stop dashboard dashboard-stop \
+	sim-keyboard sim-joy sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
 	bench wifi-rtt capture \
 	bench-rc bench-armed motor-music

@@ -184,6 +184,17 @@
       <!-- FPV camera, for sim.launch.py camera:=fpv. The X3 comes from Fuel, so it
            is added here: front edge of the body, between the front rotors, tilted
            20 deg up (negative pitch = up), 120 deg wide. -->
+      <!-- The rotors' speeds for fc_telemetry (fc/motors in the sim). The velocity
+           controller hands the motors their speeds inside Gazebo, not on a topic. -->
+      <plugin
+        filename="gz-sim-joint-state-publisher-system"
+        name="gz::sim::systems::JointStatePublisher">
+        <topic>/X3/rotor_states</topic>
+        <joint_name>X3/rotor_0_joint</joint_name>
+        <joint_name>X3/rotor_1_joint</joint_name>
+        <joint_name>X3/rotor_2_joint</joint_name>
+        <joint_name>X3/rotor_3_joint</joint_name>
+      </plugin>
       <experimental:params>
         <sensor element_id="X3/base_link" action="add" name="fpv_camera" type="camera">
           <pose>0.24 0 0.03 0 -0.35 0</pose>
