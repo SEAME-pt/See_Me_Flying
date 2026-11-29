@@ -65,7 +65,8 @@ sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 SIM_DOMAIN ?= 60
 sim-dashboard: ws dashboard ## Gazebo + the Foxglove dashboard, isolated (video, motors, battery) [ARGS="radio:=false demo:=true"] [SIM_DOMAIN=60]
 	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
-	@echo "ROS_DOMAIN_ID=$(SIM_DOMAIN) for this sim: export it in any terminal that joins it"
+	@echo "Other terminals (make shell, rqt_graph) see this sim only after:"
+	@echo "  export ROS_DOMAIN_ID=$(SIM_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 	$(COMPOSE) exec -e DISPLAY=$$DISPLAY -e ROS_DOMAIN_ID=$(SIM_DOMAIN) \
 		-e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e GZ_PARTITION=dashboard_$$(hostname) \
 		$(SERVICE) bash -c 'cd ~/ros2_ws && \

@@ -103,6 +103,7 @@ make clean-volumes   # also delete the Gazebo model cache and monitoring data
 - **Gazebo dies with "Authorization required" and "OpenGL 3.3 is not supported"**: the container may not draw on your screen. Run `xhost +local:docker` on the host (the `make sim-*` targets do this for you).
 - **Checking the real-drone path without the drone** (MSP decoding, arming blockers, INAV's override state): `fake_fc.py` plays INAV, arming every 20 s. In two `make shell` terminals, both with `export ROS_DOMAIN_ID=60`: `python3 ~/project/telemetry/msp_dashboard/tools/fake_fc.py --port 5760`, then `ros2 launch drone_bringup sim.launch.py backend:=inav msp:=127.0.0.1:5760 foxglove:=true`, and `make dashboard`.
 - **Lichtblick shows an old layout**: Layouts tab, delete the saved one, reload. Or import `monitoring/lichtblick/default-layout.json`.
+- **`rqt_graph` or `ros2 topic list` shows nothing during `make sim-dashboard`**: that sim runs on domain 60. In the terminal first: `export ROS_DOMAIN_ID=60 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`.
 - **Lichtblick says 2 FC_BRIDGES**: another stack (a teammate's sim) is on your `ROS_DOMAIN_ID` on the same network, and the two mix their topics. Use another domain, e.g. `export ROS_DOMAIN_ID=60` in every terminal.
 
 
