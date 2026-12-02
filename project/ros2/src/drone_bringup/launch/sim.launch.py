@@ -91,6 +91,12 @@ def setup(context):
     config = os.path.join(get_package_share_directory('drone_bringup'), 'config')
     params = os.path.join(config, 'sim.yaml')
     clock = {'use_sim_time': sim}
+    # link:=true (sim only): what is on the drone publishes on sim/onboard/*, and
+    # link_model passes it on to fc/* at the real link's rate and delay, and the
+    # commands to Gazebo the same way (drone_sim/link.py).
+    link = sim and arg('link') == 'true'
+    onboard = [(f'fc/{name}', f'sim/onboard/{name}') for name in (
+        'odom', 'attitude', 'range', 'optical_flow', 'motors', 'battery', 'rc')]
     # Like the real drone, only the radio arms. Without it (radio:=false, sim only),
     # fc_bridge starts armed and the mission arms on Takeoff and disarms after a Land.
     radio_arms = radio or not sim
@@ -141,17 +147,20 @@ def setup(context):
         actions.append(Node(
             package='drone_sim', executable='flow_model',
             parameters=[params, clock, {'surfaces_file': surfaces}], output='screen',
+            remappings=onboard if link else [],
         ))
         # What INAV sends and Gazebo has no part for: fc/motors from the rotor
         # speeds, fc/battery from a battery model, fc/rc from the radio (drone_sim).
         actions.append(Node(
             package='drone_sim', executable='fc_telemetry',
             parameters=[params, clock], output='screen',
+            remappings=onboard if link else [],
         ))
         # Estimator v1: fc/odom from flow, range and attitude (drone_sim).
         actions.append(Node(
             package='drone_sim', executable='estimator',
             parameters=[params, clock], output='screen',
+            remappings=onboard if link else [],
         ))
         # paths:=true: path_viz draws where the drone was told to go, thinks it is and
         # really is (viz/path/* for RViz, and lines in the Gazebo window unless headless).
@@ -161,13 +170,21 @@ def setup(context):
                 package='drone_sim', executable='path_viz', output='screen',
                 parameters=[params, clock, {'gazebo': arg('headless') != 'true'}],
             ))
+        if link:
+            actions.append(Node(
+                package='drone_sim', executable='link_model',
+                parameters=[params, clock], output='screen',
+            ))
 
+    bridge = {'backend': arg('backend'), 'armed_at_start': not radio_arms}
+    if link:
+        bridge['gz_twist_topic'] = '/sim/onboard/command'   # link_model passes it on
     actions.append(Node(
         package='drone_fc_bridge', executable='fc_bridge', output='screen',
-        parameters=[params, clock, {'backend': arg('backend'),
-                                    'armed_at_start': not radio_arms}]
+        parameters=[params, clock, bridge]
         # msp:=host:port, e.g. fake_fc.py (make fake-drone); else the drone's ESP.
         + ([{'msp_host': msp.split(':')[0], 'msp_port': int(msp.split(':')[1])}] if msp else []),
+        remappings=onboard if link else [],
     ))
     # Watches the setpoint stream into fc_bridge: warns when it stops for timeout_s
     # and when it comes back. Mandatory; only logs (fc_bridge's timeout sends zero).
@@ -282,6 +299,9 @@ def generate_launch_description():
         DeclareLaunchArgument('paths', default_value='false', choices=['true', 'false'],
                               description='Sim only. true: path_viz draws the planned, '
                               'estimated and true paths (Gazebo window, RViz)'),
+        DeclareLaunchArgument('link', default_value='false', choices=['true', 'false'],
+                              description="Sim only. true: the real Wi-Fi link's rate and "
+                                          'delay between the drone and ROS (link_model)'),
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),

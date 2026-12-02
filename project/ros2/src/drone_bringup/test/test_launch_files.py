@@ -214,6 +214,32 @@ def test_path_lines_skip_the_gazebo_window_when_headless():
     assert values(started(launch(paths='true', headless='true'))['path_viz'])['gazebo'] is False
 
 
+def test_the_link_is_off_by_default():
+    nodes = started(launch())
+    assert 'link_model' not in nodes
+    for executable in ('fc_bridge', 'flow_model', 'estimator', 'fc_telemetry'):
+        assert remaps(nodes[executable]) == {}, executable
+    assert 'gz_twist_topic' not in values(nodes['fc_bridge'])
+
+
+def test_with_the_link_the_drone_talks_to_ros_through_link_model():
+    nodes = started(launch(link='true'))
+    assert 'link_model' in nodes
+    # Everything on the drone publishes on sim/onboard/*: link_model passes it on.
+    assert remaps(nodes['fc_bridge'])['fc/range'] == 'sim/onboard/range'
+    assert remaps(nodes['fc_bridge'])['fc/attitude'] == 'sim/onboard/attitude'
+    assert remaps(nodes['flow_model'])['fc/optical_flow'] == 'sim/onboard/optical_flow'
+    assert remaps(nodes['estimator'])['fc/odom'] == 'sim/onboard/odom'
+    assert remaps(nodes['fc_telemetry'])['fc/battery'] == 'sim/onboard/battery'
+    assert values(nodes['fc_bridge'])['gz_twist_topic'] == '/sim/onboard/command'
+
+
+def test_the_real_drone_has_its_own_link():
+    nodes = started(launch(backend='inav', link='true'))
+    assert 'link_model' not in nodes
+    assert remaps(nodes['fc_bridge']) == {}
+
+
 @pytest.mark.parametrize('arguments', [
     {'source': 'none', 'demo': 'false'},
     {'source': 'none', 'demo': 'true'},
