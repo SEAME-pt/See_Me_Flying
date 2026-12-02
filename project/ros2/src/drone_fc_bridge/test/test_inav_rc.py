@@ -5,7 +5,8 @@ The fake acts like INAV's MSP RC override: while its switch is on, MSP_RC
 reads back the last sticks it was sent (in INAV's order), otherwise the
 radio's. Checks: setpoints become sticks with the right signs and order,
 stale setpoints and fc/hold send centred sticks, fc/rc and fc/status report
-what INAV uses.
+what INAV uses. Throttle gate: without NAV ALTHOLD the throttle stays at idle,
+unless a second bridge (namespace raw) has throttle_without_althold.
 """
 import socket
 import struct
@@ -24,8 +25,9 @@ from std_srvs.srv import SetBool
 
 READS = {2, 3, 58, 104, 105, 116, 0x2000, 0x2001, 0x2002, 0x2220}
 SET_RAW_RC = 200
-BOXES = b'ARM;ANGLE;MSP RC OVERRIDE;'
+BOXES = b'ARM;ANGLE;MSP RC OVERRIDE;NAV ALTHOLD;'
 OVERRIDE_BIT = 2
+ALTHOLD_BIT = 3
 RADIO = (1500, 1500, 1500, 885, 1000, 1000, 2000)   # roll, pitch, yaw, throttle, AUX1-3
 
 
@@ -48,6 +50,7 @@ class FakeInav:
 
     def __init__(self):
         self.override_on = False
+        self.althold_on = True   # most tests: INAV holds height, so the throttle is passed on
         self.lock = threading.Lock()
         self.seen = set()
         self.sticks = []        # (time, (roll, pitch, throttle, yaw)) as received: AETR
@@ -73,7 +76,8 @@ class FakeInav:
         if cmd == 116:
             return BOXES
         if cmd == 0x2000:
-            modes = (1 << OVERRIDE_BIT) if self.override_on else 0
+            modes = ((1 << OVERRIDE_BIT) if self.override_on else 0) | \
+                ((1 << ALTHOLD_BIT) if self.althold_on else 0)
             return struct.pack('<HHHHBIQB', 1000, 0, 0x01, 10, 0, 0, modes, 0)
         if cmd == 105:
             channels = list(RADIO)
@@ -109,6 +113,8 @@ class FakeInav:
 
 
 FAKE = FakeInav()
+RAW = FakeInav()   # for the bridge with throttle_without_althold
+RAW.althold_on = False
 
 
 @pytest.mark.launch_test
@@ -117,7 +123,12 @@ def generate_test_description():
         package='drone_fc_bridge', executable='fc_bridge', output='screen',
         parameters=[{'backend': 'inav', 'msp_host': '127.0.0.1', 'msp_port': FAKE.port,
                      'rc_override': True}])   # max speeds at their defaults: 0.5, 0.3, 1.0
-    return launch.LaunchDescription([fc_bridge, launch_testing.actions.ReadyToTest()])
+    raw_bridge = launch_ros.actions.Node(
+        package='drone_fc_bridge', executable='fc_bridge', namespace='raw', output='screen',
+        parameters=[{'backend': 'inav', 'msp_host': '127.0.0.1', 'msp_port': RAW.port,
+                     'rc_override': True, 'throttle_without_althold': True}])
+    return launch.LaunchDescription(
+        [fc_bridge, raw_bridge, launch_testing.actions.ReadyToTest()])
 
 
 class TestInavRc(unittest.TestCase):
@@ -127,9 +138,11 @@ class TestInavRc(unittest.TestCase):
         rclpy.init()
         cls.node = rclpy.create_node('fc_bridge_inav_rc_tester')
         cls.pub = cls.node.create_publisher(TwistStamped, '/fc/setpoint_velocity', 10)
+        cls.raw_pub = cls.node.create_publisher(TwistStamped, '/raw/fc/setpoint_velocity', 10)
         cls.hold = cls.node.create_client(SetBool, '/fc/hold')
         cls.seen = {}
-        for topic, kind in [('/fc/status', FcStatus), ('/fc/rc', RcChannels)]:
+        for topic, kind in [('/fc/status', FcStatus), ('/fc/rc', RcChannels),
+                            ('/raw/fc/status', FcStatus)]:
             cls.node.create_subscription(
                 kind, topic, lambda m, t=topic: cls.seen.setdefault(t, []).append(m), 10)
         assert cls.hold.wait_for_service(timeout_sec=10.0)
@@ -141,7 +154,7 @@ class TestInavRc(unittest.TestCase):
         rclpy.shutdown()
 
     @classmethod
-    def spin(cls, seconds, setpoint=None):
+    def spin(cls, seconds, setpoint=None, pub=None):
         """Spins, publishing the setpoint (x, y, z, yaw rate) at 20 Hz if given."""
         end = time.monotonic() + seconds
         while time.monotonic() < end:
@@ -149,7 +162,7 @@ class TestInavRc(unittest.TestCase):
                 msg = TwistStamped()
                 (msg.twist.linear.x, msg.twist.linear.y, msg.twist.linear.z,
                  msg.twist.angular.z) = (float(v) for v in setpoint)
-                cls.pub.publish(msg)
+                (pub or cls.pub).publish(msg)
             rclpy.spin_once(cls.node, timeout_sec=0.05)
 
     def set_hold(self, on):
@@ -161,10 +174,10 @@ class TestInavRc(unittest.TestCase):
         self.assertIn(topic, self.seen, f'nothing on {topic}')
         return self.seen[topic][-1]
 
-    def sticks_during(self, seconds, setpoint=None):
+    def sticks_during(self, seconds, setpoint=None, fake=FAKE, pub=None):
         start = time.monotonic()
-        self.spin(seconds, setpoint)
-        got = FAKE.sticks_since(start + 0.5)   # after the change has gone through
+        self.spin(seconds, setpoint, pub)
+        got = fake.sticks_since(start + 0.5)   # after the change has gone through
         self.assertGreater(len(got), 3, 'no sticks sent')
         return got
 
@@ -223,6 +236,32 @@ class TestInavRc(unittest.TestCase):
             self.assertTrue(st.rc_sent)
         finally:
             FAKE.override_on = False
+
+    def test_h_no_althold_holds_the_throttle_at_idle(self):
+        FAKE.althold_on = False
+        try:
+            # Up and forward: pitch still follows, the throttle stays at idle.
+            for s in self.sticks_during(1.0, (0.25, 0, 0.15, 0)):
+                self.assertEqual(s, (1500, 1750, 1000, 1500))
+            st = self.last('/fc/status')
+            self.assertFalse(st.althold_active)
+            self.assertTrue(st.throttle_gated)
+            for s in self.sticks_during(1.0):   # stale: idle too, not centred
+                self.assertEqual(s, (1500, 1500, 1000, 1500))
+        finally:
+            FAKE.althold_on = True
+        for s in self.sticks_during(1.0, (0, 0, 0.15, 0)):   # back on: passed on again
+            self.assertEqual(s, (1500, 1500, 1750, 1500))
+        st = self.last('/fc/status')
+        self.assertTrue(st.althold_active)
+        self.assertFalse(st.throttle_gated)
+
+    def test_i_throttle_without_althold_sends_it_raw(self):
+        for s in self.sticks_during(1.0, (0, 0, 0.15, 0), fake=RAW, pub=self.raw_pub):
+            self.assertEqual(s, (1500, 1500, 1750, 1500))
+        st = self.last('/raw/fc/status')
+        self.assertFalse(st.althold_active)
+        self.assertFalse(st.throttle_gated)
 
     def test_g_only_reads_and_sticks(self):
         self.assertIn(SET_RAW_RC, FAKE.seen)

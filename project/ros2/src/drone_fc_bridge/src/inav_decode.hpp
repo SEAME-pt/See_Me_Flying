@@ -117,6 +117,7 @@ struct BoxNames
 };
 
 constexpr const char * BOX_MSP_RC_OVERRIDE = "MSP RC OVERRIDE";
+constexpr const char * BOX_NAV_ALTHOLD = "NAV ALTHOLD";
 
 struct Attitude   // MSP_ATTITUDE (108)
 {
