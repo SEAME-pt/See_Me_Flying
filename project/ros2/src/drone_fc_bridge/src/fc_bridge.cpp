@@ -291,6 +291,7 @@ private:
       st.rc_sent = s.sending_sticks;
       st.althold_active = althold_fresh(s);
       st.throttle_gated = rc_override_ && !throttle_without_althold_ && !st.althold_active;
+      st.arming_blockers = inav::arming_blocker_names(arming_flags_);
     }
     status_pub_->publish(st);
   }
@@ -492,6 +493,11 @@ private:
         RCLCPP_INFO(get_logger(), armed_ ? "INAV reports armed" : "INAV reports disarmed");
         status_changed = true;
       }
+      const uint32_t blockers = s.status.value->arming_blockers();
+      if ((arming_flags_ & inav::ARMING_BLOCKERS) != blockers) {
+        status_changed = true;
+      }
+      arming_flags_ = s.status.value->arming_flags;
     }
     if (link_ok_ != s.link_ok) {
       link_ok_ = s.link_ok;
@@ -689,6 +695,7 @@ private:
   bool link_ok_{false};
   bool rc_override_{false};          // parameter: send setpoints as sticks
   bool rc_override_active_{false};   // INAV's mode, as last reported
+  uint32_t arming_flags_{0};          // INAV's, as last reported (inav backend)
   bool rc_sent_{false};
   bool throttle_without_althold_{false};   // parameter: props off only
   bool althold_active_{false};             // INAV's NAV ALTHOLD, from a fresh status

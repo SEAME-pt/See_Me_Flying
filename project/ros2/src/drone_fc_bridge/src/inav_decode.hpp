@@ -195,6 +195,11 @@ std::optional<Status> decode_status(const Payload & p);
 std::optional<OpticalFlow> decode_optical_flow(const Payload & p);
 std::optional<Analog> decode_analog(const Payload & p);
 std::optional<LocalPose> decode_local_pose(const Payload & p);
+
+// INAV's names for the set ARMING_BLOCKERS bits, lowest bit first ("no_prearm",
+// "rc_link", ...): why INAV refuses to arm. The same names as the Python
+// telemetry script. A bit INAV 9.1.0 does not name reads "bit_<n>".
+std::vector<std::string> arming_blocker_names(uint32_t arming_flags);
 }  // namespace inav
 
 #endif  // INAV_DECODE_HPP_

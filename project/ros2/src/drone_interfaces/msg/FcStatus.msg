@@ -15,3 +15,4 @@ bool rc_override_active      # inav: INAV reports its MSP RC OVERRIDE mode on (t
 bool rc_sent                 # inav: fc_bridge is sending sticks (parameter rc_override). sim: false
 bool althold_active          # inav: INAV reports NAV ALTHOLD on, in a fresh status. sim: false
 bool throttle_gated          # inav: sticks go out with the throttle held at idle (no NAV ALTHOLD). sim: false
+string[] arming_blockers     # inav: why INAV refuses to arm, in INAV's names ("no_prearm", "rc_link", ...); empty when it may arm. sim: empty

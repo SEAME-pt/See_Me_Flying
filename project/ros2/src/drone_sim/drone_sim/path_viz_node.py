@@ -118,8 +118,21 @@ class PathViz(Node):
         self.create_subscription(Odometry, '/sim/ground_truth', self.on_truth, 10)
         self.create_subscription(PointStamped, 'mission/target', self.on_target, 10)
         self.create_timer(0.2, self.publish)
+        self.warned_sources = set()
+        self.create_timer(2.0, self.check_sources)
         self.get_logger().info('path_viz running: mission/target, fc/odom and ground truth '
                                '-> viz/path/*')
+
+    def check_sources(self):
+        """Warn once per topic when two programs publish it: the lines would mix two drones."""
+        for topic in ('fc/odom', '/sim/ground_truth', 'mission/target'):
+            count = self.count_publishers(topic)
+            if count > 1 and topic not in self.warned_sources:
+                self.warned_sources.add(topic)
+                self.get_logger().warning(
+                    f'{topic} has {count} publishers: another sim is mixing in and the lines '
+                    'will be wrong. Stop it (make sim-stop), or keep this sim to this '
+                    'computer: ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST')
 
     def on_truth(self, msg):
         if self.paths.add_truth(position(msg)):

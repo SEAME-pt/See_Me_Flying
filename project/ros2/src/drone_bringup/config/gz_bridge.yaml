@@ -42,3 +42,10 @@
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
+
+# The rotors' joint speeds, for fc_telemetry (fc/motors in the sim).
+- ros_topic_name: "/sim/rotor_states"
+  gz_topic_name: "/X3/rotor_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
