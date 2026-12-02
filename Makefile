@@ -61,6 +61,9 @@ sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 sim-wall: ws ## Gazebo: fly forward until something gets in the way [ARGS="speed:=0.3"]
 	bash $(SCRIPTS)/sim_wall.sh $(ARGS)
 
+sim-paths: ws ## Gazebo demo flight with the planned, estimated and true path lines
+	bash $(SCRIPTS)/sim_paths.sh $(ARGS)
+
 sim-stop: ## Stop every sim process left in the container
 	bash $(SCRIPTS)/stop_sim.sh
 

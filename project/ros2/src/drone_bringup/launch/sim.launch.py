@@ -139,6 +139,14 @@ def setup(context):
             package='drone_sim', executable='estimator',
             parameters=[params, clock], output='screen',
         ))
+        # paths:=true: path_viz draws where the drone was told to go, thinks it is and
+        # really is (viz/path/* for RViz, and lines in the Gazebo window unless headless).
+        # Off by default: redrawing the lines costs CPU on slower machines.
+        if arg('paths') == 'true':
+            actions.append(Node(
+                package='drone_sim', executable='path_viz', output='screen',
+                parameters=[params, clock, {'gazebo': arg('headless') != 'true'}],
+            ))
 
     actions.append(Node(
         package='drone_fc_bridge', executable='fc_bridge', output='screen',
@@ -189,6 +197,7 @@ def setup(context):
         actions.append(Node(
             package='joy', executable='joy_node', parameters=[params], output='screen',
         ))
+
         actions.append(Node(
             package='drone_teleop', executable='radio_teleop',
             remappings=TO_RADIO, parameters=[params, clock], output='screen',
@@ -220,7 +229,10 @@ def generate_launch_description():
                                           "the drone's front camera (our worlds only)"),
         DeclareLaunchArgument('headless', default_value='false', choices=['true', 'false'],
                               description='Sim only. true: Gazebo without its window '
-                                          '(server only), for CI and the nightly tests'),
+                              '(server only), for CI and the nightly tests'),
+        DeclareLaunchArgument('paths', default_value='false', choices=['true', 'false'],
+                              description='Sim only. true: path_viz draws the planned, '
+                              'estimated and true paths (Gazebo window, RViz)'),
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),

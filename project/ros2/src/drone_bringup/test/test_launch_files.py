@@ -201,6 +201,17 @@ def test_demo_flight_only_with_demo():
     assert 'demo_flight' not in started(launch(source='mission', demo='false'))
 
 
+def test_path_lines_only_with_paths_in_the_sim():
+    assert 'path_viz' not in started(launch())
+    assert 'path_viz' in started(launch(paths='true'))
+    assert 'path_viz' not in started(launch(backend='inav', paths='true'))
+
+
+def test_path_lines_skip_the_gazebo_window_when_headless():
+    assert values(started(launch(paths='true'))['path_viz'])['gazebo'] is True
+    assert values(started(launch(paths='true', headless='true'))['path_viz'])['gazebo'] is False
+
+
 @pytest.mark.parametrize('arguments', [
     {'source': 'none', 'demo': 'false'},
     {'source': 'none', 'demo': 'true'},
