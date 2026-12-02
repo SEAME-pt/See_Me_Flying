@@ -525,3 +525,39 @@ def test_disarm_on_the_ground_changes_nothing():
     f = Flight()
     f.m.on_armed(f.t, False)
     assert states(f.m) == []
+
+
+def test_planned_target_of_each_goal():
+    f = Flight()
+    assert f.m.planned() is None
+    assert f.m.request_takeoff(f.t, 1.0)[0]
+    assert f.m.planned() == (0.0, 0.0, 1.0), 'takeoff: straight up'
+    f.finish(f.m.goal)
+    assert f.m.request_goto(f.t, 1.0, 0.5)[0]
+    x, y, h = f.m.planned()
+    assert abs(x - 1.0) <= 0.01 and abs(y - 0.5) <= 0.01 and h == 1.0, 'goto: its target'
+    f.finish(f.m.goal)
+    assert f.m.request_land(f.t)[0]
+    x, y, h = f.m.planned()
+    assert abs(x - 1.0) <= 0.01 and abs(y - 0.5) <= 0.01 and h == 0.0, 'land: straight down'
+    f.finish(f.m.goal)
+    assert f.m.planned() is None
+
+
+def test_plan_chains_the_commanded_moves():
+    # Push the toy drone 8 cm off after each side, as if it stopped short: the plan
+    # is still the ideal square, and the turns add no new point.
+    f = Flight()
+    f.takeoff(1.0)
+    corners = [(1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)]
+    for i, (cx, cy) in enumerate(corners):
+        assert f.m.request_goto(f.t, 1.0, 0.0)[0]
+        x, y, _ = f.m.planned()
+        assert abs(x - cx) <= 1e-6 and abs(y - cy) <= 1e-6, f'side {i + 1}'
+        f.finish(f.m.goal)
+        f.plant.x -= 0.08
+        f.plant.y -= 0.08
+        f.run(0.2)
+        f.goto(0.0, 0.0, math.pi / 2)
+        assert f.m.planned() is None
+        assert abs(f.m.plan[0] - cx) <= 1e-6 and abs(f.m.plan[1] - cy) <= 1e-6, f'turn {i + 1}'

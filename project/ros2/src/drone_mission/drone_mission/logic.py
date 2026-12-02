@@ -93,6 +93,8 @@ class Mission:
         self.vz_meas = 0.0
         self.up_z = 1.0                        # world z of the body z axis; 1 when level
         self.target: Tuple[float, float, float] = (0.0, 0.0, 0.0)   # goto x, y, yaw
+        self.plan: Optional[Tuple[float, float, float]] = None  # The plan (path_viz): x, y,
+        # yaw chains properly, ignoring where the drone really stopped.
         self.goto_limit_s = 0.0
         self.goto_speed = params.speed
         self.lost_from = HOLD                  # state range_lost interrupted
@@ -176,6 +178,20 @@ class Mission:
                 self.finish(ABORTED, 'disarmed')
             self.go(t, GROUNDED)
 
+    def planned(self) -> Optional[Tuple[float, float, float]]:
+        """
+        Where the current goal leads by the plan: x, y and height, in the odometry frame.
+
+        For path_viz's planned line: each Goto's move is added to where the previous
+        goal led, not to where the drone stopped (up to `pos_tolerance` off), so the
+        line is the ideal path. Takeoff goes straight up, a turn adds no point, Land
+        goes straight down. None with no goal.
+        """
+        if self.goal is None or self.plan is None:
+            return None
+        h = 0.0 if self.goal.kind == LAND else self.hold_h
+        return self.plan[0], self.plan[1], h
+
     # Goals: each returns (accepted, reason)
 
     def request_takeoff(self, t: float, height: float = 0.0) -> Tuple[bool, str]:
@@ -193,6 +209,7 @@ class Mission:
         if target >= self.range_max:
             return False, f'{target:.2f} m is beyond the rangefinder ({self.range_max:.2f} m)'
         self.hold_h = target
+        self.plan = (self.x, self.y, self.yaw)
         self.goal = Goal(TAKEOFF)
         self.go(t, TAKEOFF)
         return True, ''
@@ -212,6 +229,10 @@ class Mission:
         self.goto_speed = speed if speed > 0.0 else self.p.speed
         ideal = math.hypot(forward, left) / self.goto_speed + abs(yaw) / self.p.yaw_rate
         self.goto_limit_s = 2.0 * ideal + self.p.goto_margin_s
+        px, py, pyaw = self.plan if self.plan is not None else (self.x, self.y, self.yaw)
+        c, s = math.cos(pyaw), math.sin(pyaw)
+        self.plan = (px + c * forward - s * left, py + s * forward + c * left,
+                     wrap(pyaw + yaw))
         self.goal = Goal(GOTO)
         self.go(t, GOTO)
         return True, ''
@@ -223,6 +244,8 @@ class Mission:
             return False, 'already on the ground'
         if self.goal is not None and self.goal.kind != LAND:
             self.finish(ABORTED, 'preempted by Land')
+        if self.plan is None:
+            self.plan = (self.x, self.y, self.yaw)
         self.goal = Goal(LAND)
         if self.state != LAND:
             self.go(t, LAND)

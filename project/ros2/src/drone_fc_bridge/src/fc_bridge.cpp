@@ -14,6 +14,10 @@
 //         switch is on, and goes back to the radio about 1 s after they stop.
 //         No reply from INAV within telemetry_timeout_s also sends centred
 //         sticks: the setpoints were computed from state that is now too old.
+//         Throttle gate: the throttle stays at idle (1000) unless a fresh
+//         status says INAV is in NAV ALTHOLD, where centred throttle means
+//         hold height. Without it, centred is about half power. Props-off
+//         bench scripts that want raw throttle set throttle_without_althold.
 //   Both: fc/arm, fc/hold (std_srvs/SetBool) and fc/status (drone_interfaces/FcStatus)
 //
 // Publishes every tick, not only on new setpoints: Gazebo's velocity
@@ -199,6 +203,12 @@ public:
       declare_parameter<double>("telemetry_timeout_s", 0.3);
       telemetry_stale_ = true;   // nothing received yet
       rc_override_ = declare_parameter<bool>("rc_override", false);
+      // Props off only: send the throttle stick without NAV ALTHOLD (raw throttle).
+      throttle_without_althold_ = declare_parameter<bool>("throttle_without_althold", false);
+      if (rc_override_ && throttle_without_althold_) {
+        RCLCPP_WARN(get_logger(), "throttle_without_althold: the throttle stick is sent "
+          "without NAV ALTHOLD, as raw throttle. Props off only");
+      }
       flow_pub_ = create_publisher<OpticalFlow>("fc/optical_flow", 10);
       battery_pub_ = create_publisher<BatteryState>("fc/battery", 10);
       rc_pub_ = create_publisher<RcChannels>("fc/rc", 10);
@@ -279,6 +289,9 @@ private:
         static_cast<float>(seconds_since(s.last_reply));
       st.rc_override_active = s.rc_override_active().value_or(false);
       st.rc_sent = s.sending_sticks;
+      st.althold_active = althold_fresh(s);
+      st.throttle_gated = rc_override_ && !throttle_without_althold_ && !st.althold_active;
+      st.arming_blockers = inav::arming_blocker_names(arming_flags_);
     }
     status_pub_->publish(st);
   }
@@ -318,8 +331,17 @@ private:
       cmd_pub_->publish(follow ? clamp(last_sp_) : Twist());
     }
     if (link_ && rc_override_) {
-      link_->set_sticks(sticks(follow ? clamp(last_sp_) : Twist()));
+      const bool throttle_ok = throttle_without_althold_ || althold_fresh(link_->state());
+      const auto computed = sticks(follow ? clamp(last_sp_) : Twist());
+      link_->set_sticks(inav::gate_throttle(computed, throttle_ok));
     }
+  }
+
+  // INAV reports NAV ALTHOLD on, in a status younger than telemetry_timeout_s.
+  bool althold_fresh(const inav::LinkState & s)
+  {
+    return s.status.value && seconds_since(s.status.stamp) <= param("telemetry_timeout_s") &&
+           s.althold_active().value_or(false);
   }
 
   // inav: INAV replied within telemetry_timeout_s. sim: always true.
@@ -471,6 +493,11 @@ private:
         RCLCPP_INFO(get_logger(), armed_ ? "INAV reports armed" : "INAV reports disarmed");
         status_changed = true;
       }
+      const uint32_t blockers = s.status.value->arming_blockers();
+      if ((arming_flags_ & inav::ARMING_BLOCKERS) != blockers) {
+        status_changed = true;
+      }
+      arming_flags_ = s.status.value->arming_flags;
     }
     if (link_ok_ != s.link_ok) {
       link_ok_ = s.link_ok;
@@ -486,6 +513,18 @@ private:
     }
     if (rc_sent_ != s.sending_sticks) {
       rc_sent_ = s.sending_sticks;
+      status_changed = true;
+    }
+    const bool althold = althold_fresh(s);
+    if (althold_active_ != althold) {
+      althold_active_ = althold;
+      if (rc_override_) {
+        RCLCPP_WARN(get_logger(), althold ?
+          "INAV reports NAV ALTHOLD on: throttle follows the setpoints (climb rate)" :
+          (throttle_without_althold_ ?
+          "INAV reports NAV ALTHOLD off: throttle sent raw (throttle_without_althold)" :
+          "INAV reports NAV ALTHOLD off: throttle held at idle"));
+      }
       status_changed = true;
     }
 
@@ -656,7 +695,10 @@ private:
   bool link_ok_{false};
   bool rc_override_{false};          // parameter: send setpoints as sticks
   bool rc_override_active_{false};   // INAV's mode, as last reported
+  uint32_t arming_flags_{0};          // INAV's, as last reported (inav backend)
   bool rc_sent_{false};
+  bool throttle_without_althold_{false};   // parameter: props off only
+  bool althold_active_{false};             // INAV's NAV ALTHOLD, from a fresh status
   uint64_t seen_status_{0}, seen_pose_{0}, seen_flow_{0}, seen_range_{0}, seen_analog_{0};
   uint64_t seen_rc_{0}, seen_motors_{0};
 

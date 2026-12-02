@@ -46,7 +46,7 @@ ask "Join the laptop to the drone's Wi-Fi (192.168.4.1)"
 start_bag
 in_dev "echo '$IDLE' > $TMP/setpoint"   # before the feed starts: never a zero setpoint
 start_feed
-start_bridge true
+start_bridge true raw_throttle   # props off: no NAV ALTHOLD
 sleep 4
 wait_link "connected (expect armed False, rc_sent True)"
 

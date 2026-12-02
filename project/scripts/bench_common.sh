@@ -57,10 +57,14 @@ ask() {   # what to do, then wait for Enter
     read -r -p "   Enter when done... " _
 }
 
-start_bridge() {   # $1: rc_override true or false
-    mark "fc_bridge start, rc_override $1"
+start_bridge() {   # $1: rc_override true or false. $2: raw_throttle (props off only) to send the
+                   # throttle without NAV ALTHOLD (fc_bridge's throttle_without_althold)
+    local raw=false
+    [ "${2:-}" = raw_throttle ] && raw=true
+    mark "fc_bridge start, rc_override $1, throttle_without_althold $raw"
     in_dev_bg "exec ros2 run drone_fc_bridge fc_bridge --ros-args -p backend:=inav \
--p rc_override:=$1 -p msp_host:=$MSP_HOST -p msp_port:=$MSP_PORT >> $TMP/bridge.log 2>&1"
+-p rc_override:=$1 -p throttle_without_althold:=$raw -p msp_host:=$MSP_HOST -p msp_port:=$MSP_PORT \
+>> $TMP/bridge.log 2>&1"
 }
 stop_bridge() {
     mark "fc_bridge stop"
