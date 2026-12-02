@@ -19,8 +19,8 @@ build: ## Rebuild the image (after changing project/Dockerfile)
 	@$(SCRIPTS)/make-env.sh
 	$(COMPOSE) build
 
-down: ## Stop and remove the dev container (and monitoring, if running)
-	$(COMPOSE) --profile monitoring down
+down: ## Stop and remove the dev container (and monitoring/dashboard, if running)
+	$(COMPOSE) --profile monitoring --profile dashboard down
 
 clean-volumes: ## Stop everything and delete the volumes (Gazebo model cache, Prometheus and Grafana data)
 	$(COMPOSE) --profile monitoring down -v
@@ -58,6 +58,17 @@ sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
 
+# Own ROS domain and Gazebo partition: teammates' sims on domain 6 can't mix in.
+SIM_DOMAIN ?= 60
+sim-dashboard: ws dashboard ## Gazebo + Foxglove dashboard [ARGS="radio:=false demo:=true"]
+	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
+	@echo "To join: export ROS_DOMAIN_ID=$(SIM_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
+	$(COMPOSE) exec -e DISPLAY=$$DISPLAY -e ROS_DOMAIN_ID=$(SIM_DOMAIN) \
+		-e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e GZ_PARTITION=dashboard_$$(hostname) \
+		$(SERVICE) bash -c 'cd ~/ros2_ws && \
+		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
+		ros2 launch drone_bringup sim.launch.py foxglove:=true $(ARGS)'
+
 sim-wall: ws ## Gazebo: fly forward until something gets in the way [ARGS="speed:=0.3"]
 	bash $(SCRIPTS)/sim_wall.sh $(ARGS)
 
@@ -73,6 +84,13 @@ monitor: ## Prometheus + Grafana: the drone dashboard on http://localhost:3000
 
 monitor-stop: ## Stop Prometheus and Grafana (their data is kept)
 	$(COMPOSE) --profile monitoring rm -sf prometheus grafana
+
+# ========== Foxglove dashboard (Lichtblick) ==========
+
+# Recreated so a changed layout is picked up.
+dashboard: ## Lichtblick on http://localhost:8080 (stack needs foxglove:=true)
+	$(COMPOSE) --profile dashboard up -d --force-recreate lichtblick
+	@echo "Dashboard: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
 
 # ========== real drone (laptop on the drone's Wi-Fi) ==========
 
@@ -105,6 +123,6 @@ motor-music: up ## PROPS OFF: make motor-music MODE=calibrate | MODE=play SONG=f
 	bash $(SCRIPTS)/motor_music/sing.sh $(MODE) $(if $(filter play,$(MODE)),"$(SONG)") $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy sim-wall sim-stop monitor monitor-stop wifi-rtt \
-	sim-keyboard sim-joy sim-stop monitor monitor-stop bench wifi-rtt capture \
+	sim-keyboard sim-joy sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
+	bench wifi-rtt capture \
 	bench-rc bench-armed motor-music
