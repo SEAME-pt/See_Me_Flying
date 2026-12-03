@@ -9,15 +9,18 @@
 //         enable) exists here.
 //         Setpoints: with rc_override false (the default) they go nowhere.
 //         With it true, fc/setpoint_velocity -> clamp + timeout -> sticks
-//         (inav_sticks.*) -> MSP_SET_RAW_RC; stale or holding sends centred
+//         (inav_sticks.*) -> MSP_SET_RAW_RC; holding sends centred
 //         sticks. INAV uses them only while the radio's MSP RC OVERRIDE
 //         switch is on, and goes back to the radio about 1 s after they stop.
 //         No reply from INAV within telemetry_timeout_s also sends centred
 //         sticks: the setpoints were computed from state that is now too old.
-//         Throttle gate: the throttle stays at idle (1000) unless a fresh
-//         status says INAV is in NAV ALTHOLD, where centred throttle means
-//         hold height. Without it, centred is about half power. Props-off
-//         bench scripts that want raw throttle set throttle_without_althold.
+//         No setpoint within setpoint_timeout_s sends centred sticks with the
+//         throttle at 1000: in NAV ALTHOLD a descent, on the ground idle.
+//         Throttle gate: the throttle stays at idle (1000) unless a status at
+//         most althold_timeout_s old says INAV is in NAV ALTHOLD, where
+//         centred throttle means hold height. Without it, centred is about
+//         half power. Props-off bench scripts that want raw throttle set
+//         throttle_without_althold; holding then sends 1000 as well.
 //   Both: fc/arm, fc/hold (std_srvs/SetBool) and fc/status (drone_interfaces/FcStatus)
 //
 // Publishes every tick, not only on new setpoints: Gazebo's velocity
@@ -201,6 +204,9 @@ public:
       link.reply_timeout_s = declare_parameter<double>("msp_timeout_s", link.reply_timeout_s);
       // Older replies than this: hold (centred sticks) until INAV answers again.
       declare_parameter<double>("telemetry_timeout_s", 0.3);
+      // The throttle gate closes when no status said NAV ALTHOLD for this long
+      // (about when INAV itself drops MSP RC OVERRIDE without frames).
+      declare_parameter<double>("althold_timeout_s", 1.0);
       telemetry_stale_ = true;   // nothing received yet
       rc_override_ = declare_parameter<bool>("rc_override", false);
       // Props off only: send the throttle stick without NAV ALTHOLD (raw throttle).
@@ -307,7 +313,9 @@ private:
     if (fresh && stale_) {
       RCLCPP_INFO(get_logger(), "Setpoints received, following them");
     } else if (!fresh && !stale_) {
-      RCLCPP_WARN(get_logger(), "Setpoint timeout: holding (zero velocity)");
+      RCLCPP_WARN(get_logger(), rc_override_ ?
+        "Setpoint timeout: zero velocity, throttle 1000 (descend)" :
+        "Setpoint timeout: holding (zero velocity)");
     }
     if (stale_ != !fresh) {
       stale_ = !fresh;
@@ -331,16 +339,23 @@ private:
       cmd_pub_->publish(follow ? clamp(last_sp_) : Twist());
     }
     if (link_ && rc_override_) {
+      auto out = sticks(follow ? clamp(last_sp_) : Twist());
+      if (!fresh || (!follow && throttle_without_althold_)) {
+        // No setpoint from ROS: come down (in NAV ALTHOLD, a descent; on the
+        // ground, idle). Holding with raw throttle too: centred is half power.
+        out.throttle = msp::RC_MIN_US;
+      }
       const bool throttle_ok = throttle_without_althold_ || althold_fresh(link_->state());
-      const auto computed = sticks(follow ? clamp(last_sp_) : Twist());
-      link_->set_sticks(inav::gate_throttle(computed, throttle_ok));
+      link_->set_sticks(inav::gate_throttle(out, throttle_ok));
     }
   }
 
-  // INAV reports NAV ALTHOLD on, in a status younger than telemetry_timeout_s.
+  // INAV reports NAV ALTHOLD on in its last status, at most althold_timeout_s
+  // old. Longer than telemetry_timeout_s on purpose: a few late replies keep
+  // the gate as it was instead of flipping the throttle between hold and idle.
   bool althold_fresh(const inav::LinkState & s)
   {
-    return s.status.value && seconds_since(s.status.stamp) <= param("telemetry_timeout_s") &&
+    return s.status.value && seconds_since(s.status.stamp) <= param("althold_timeout_s") &&
            s.althold_active().value_or(false);
   }
 

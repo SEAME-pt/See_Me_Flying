@@ -4,9 +4,11 @@ fc_bridge with backend:=inav and rc_override:=true against a fake INAV.
 The fake acts like INAV's MSP RC override: while its switch is on, MSP_RC
 reads back the last sticks it was sent (in INAV's order), otherwise the
 radio's. Checks: setpoints become sticks with the right signs and order,
-stale setpoints and fc/hold send centred sticks, fc/rc and fc/status report
-what INAV uses. Throttle gate: without NAV ALTHOLD the throttle stays at idle,
-unless a second bridge (namespace raw) has throttle_without_althold.
+no setpoint sends centred sticks with the throttle at 1000, fc/hold sends
+centred sticks, fc/rc and fc/status report what INAV uses. Throttle gate:
+without NAV ALTHOLD the throttle stays at idle, a status gap shorter than
+althold_timeout_s doesn't close it, and a second bridge (namespace raw) with
+throttle_without_althold sends the throttle as it is.
 """
 import socket
 import struct
@@ -51,6 +53,7 @@ class FakeInav:
     def __init__(self):
         self.override_on = False
         self.althold_on = True   # most tests: INAV holds height, so the throttle is passed on
+        self.mute_status = False   # no MSP2_INAV_STATUS replies (the others still come)
         self.lock = threading.Lock()
         self.seen = set()
         self.sticks = []        # (time, (roll, pitch, throttle, yaw)) as received: AETR
@@ -108,7 +111,9 @@ class FakeInav:
                     payload = buf[8:8 + size]
                     buf = buf[9 + size:]
                     self.seen.add(cmd)
-                    conn.sendall(frame(cmd, self.reply(cmd, payload)))
+                    reply = self.reply(cmd, payload)
+                    if not (cmd == 0x2000 and self.mute_status):
+                        conn.sendall(frame(cmd, reply))
             conn.close()
 
 
@@ -181,9 +186,9 @@ class TestInavRc(unittest.TestCase):
         self.assertGreater(len(got), 3, 'no sticks sent')
         return got
 
-    def test_a_no_setpoint_sends_centred_sticks(self):
+    def test_a_no_setpoint_sends_idle_throttle(self):
         for s in self.sticks_during(1.0):
-            self.assertEqual(s, (1500, 1500, 1500, 1500))
+            self.assertEqual(s, (1500, 1500, 1000, 1500))
         self.assertTrue(self.last('/fc/status').rc_sent)
 
     def test_b_each_axis_in_aetr_order_with_ros_signs(self):
@@ -202,11 +207,11 @@ class TestInavRc(unittest.TestCase):
         for s in self.sticks_during(1.0, (2.0, 0, -5.0, -9.0)):
             self.assertEqual(s, (1500, 2000, 1000, 2000))
 
-    def test_d_setpoint_timeout_centres(self):
+    def test_d_setpoint_timeout_idles_the_throttle(self):
         self.spin(1.0, (0.25, 0, 0, 0))
         self.assertEqual(FAKE.last_sticks(), (1500, 1750, 1500, 1500))
-        for s in self.sticks_during(1.0):   # setpoint_timeout_s 0.3
-            self.assertEqual(s, (1500, 1500, 1500, 1500))
+        for s in self.sticks_during(1.0):   # setpoint_timeout_s 0.3: centred, throttle 1000
+            self.assertEqual(s, (1500, 1500, 1000, 1500))
 
     def test_e_hold_centres(self):
         self.set_hold(True)
@@ -262,6 +267,30 @@ class TestInavRc(unittest.TestCase):
         st = self.last('/raw/fc/status')
         self.assertFalse(st.althold_active)
         self.assertFalse(st.throttle_gated)
+        # The ramp script dying: no setpoint, so 1000, never raw centred (half power).
+        for s in self.sticks_during(1.0, fake=RAW):
+            self.assertEqual(s, (1500, 1500, 1000, 1500))
+
+    def test_j_short_status_gap_keeps_the_gate_open(self):
+        self.spin(1.0, (0, 0, 0.15, 0))
+        self.assertEqual(FAKE.last_sticks(), (1500, 1500, 1750, 1500))
+        FAKE.mute_status = True
+        try:
+            muted = time.monotonic()
+            self.spin(0.7, (0, 0, 0.15, 0))   # under althold_timeout_s 1.0: still open
+            for s in FAKE.sticks_since(muted + 0.1):
+                self.assertEqual(s, (1500, 1500, 1750, 1500))
+            # Over it: closed. Each cycle now waits out the missing reply, so
+            # frames come slower: a longer window.
+            self.spin(2.5, (0, 0, 0.15, 0))
+            late = FAKE.sticks_since(muted + 1.4)
+            self.assertGreaterEqual(len(late), 3)
+            for s in late:
+                self.assertEqual(s, (1500, 1500, 1000, 1500))
+        finally:
+            FAKE.mute_status = False
+        self.spin(1.0, (0, 0, 0.15, 0))
+        self.assertEqual(FAKE.last_sticks(), (1500, 1500, 1750, 1500))
 
     def test_g_only_reads_and_sticks(self):
         self.assertIn(SET_RAW_RC, FAKE.seen)
