@@ -1,0 +1,20 @@
+{
+  "kind": "sim_flight",
+  "name": null,
+  "date": "2026-12-03T16:37:28+00:00",
+  "host": "seame-5",
+  "commit": "036f407c4929e8d1cdc48e1842d0b21ba6694476",
+  "commit_short": "036f407",
+  "commit_subject": "Merge pull request #300 from SEAME-pt/sim_link",
+  "branch": "sim_link_tests",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/launch/sim.launch.py",
+    "project/ros2/src/drone_bringup/test/test_launch_files.py",
+    "project/ros2/src/drone_bringup/test/test_sim_flight.py",
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py"
+  ],
+  "uncommitted_other": [
+    "Makefile",
+    "project/scripts/sim_flight_test.sh"
+  ]
+}

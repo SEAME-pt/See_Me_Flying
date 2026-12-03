@@ -3,6 +3,8 @@ SCRIPTS := project/scripts
 COMPOSE := docker compose
 SERVICE := dev
 in_ws    = $(COMPOSE) exec $(SERVICE) bash -c 'source /opt/ros/jazzy/setup.bash && cd ~/ros2_ws && $(1)'
+# make sim-test LINK=false (or sim-test-sensors): fly the tests without the Wi-Fi link model
+LINK ?= true
 
 .DEFAULT_GOAL := help
 
@@ -44,11 +46,11 @@ ws-clean: up ## Delete the workspace build/, install/ and log/
 test: up ## All tests (ROS + telemetry), like CI: results in project/logs/tests/
 	bash $(SCRIPTS)/run_tests.sh
 
-sim-test: ## Headless Gazebo flight test (nightly): results in project/logs/sim_flight/
-	bash $(SCRIPTS)/sim_flight_test.sh
+sim-test: ## Headless Gazebo flight test (nightly): results in project/logs/sim_flight/ [LINK=false]
+	SIM_LINK=$(LINK) bash $(SCRIPTS)/sim_flight_test.sh
 
-sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_sensors/
-	SUITE=sensors bash $(SCRIPTS)/sim_flight_test.sh
+sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_sensors/ [LINK=false]
+	SUITE=sensors SIM_LINK=$(LINK) bash $(SCRIPTS)/sim_flight_test.sh
 
 # ========== simulation (Gazebo) ==========
 

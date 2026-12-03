@@ -299,9 +299,10 @@ def generate_launch_description():
         DeclareLaunchArgument('paths', default_value='false', choices=['true', 'false'],
                               description='Sim only. true: path_viz draws the planned, '
                               'estimated and true paths (Gazebo window, RViz)'),
-        DeclareLaunchArgument('link', default_value='false', choices=['true', 'false'],
+        DeclareLaunchArgument('link', default_value='true', choices=['true', 'false'],
                               description="Sim only. true: the real Wi-Fi link's rate and "
-                                          'delay between the drone and ROS (link_model)'),
+                              'delay between the drone and ROS (link_model). '
+                              'false: everything at 50 Hz, instantly'),
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),

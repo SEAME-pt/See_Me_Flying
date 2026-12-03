@@ -170,8 +170,9 @@ def remaps(node):
 def test_default_is_the_sim_with_the_radio_and_the_mission():
     actions = launch()
     assert set(started(actions)) == {
-        'parameter_bridge', 'flow_model', 'fc_telemetry', 'estimator', 'fc_bridge', 'watchdog',
-        'safety_manager', 'metrics_exporter', 'mission', 'joy_node', 'radio_teleop'}
+        'parameter_bridge', 'flow_model', 'fc_telemetry', 'estimator', 'link_model',
+        'fc_bridge', 'watchdog', 'safety_manager', 'metrics_exporter', 'mission', 'joy_node',
+        'radio_teleop'}
     assert len(gazebo(actions)) == 2      # server and window
 
 
@@ -214,16 +215,16 @@ def test_path_lines_skip_the_gazebo_window_when_headless():
     assert values(started(launch(paths='true', headless='true'))['path_viz'])['gazebo'] is False
 
 
-def test_the_link_is_off_by_default():
-    nodes = started(launch())
+def test_without_the_link_the_drone_talks_to_ros_directly():
+    nodes = started(launch(link='false'))
     assert 'link_model' not in nodes
     for executable in ('fc_bridge', 'flow_model', 'estimator', 'fc_telemetry'):
         assert remaps(nodes[executable]) == {}, executable
     assert 'gz_twist_topic' not in values(nodes['fc_bridge'])
 
 
-def test_with_the_link_the_drone_talks_to_ros_through_link_model():
-    nodes = started(launch(link='true'))
+def test_the_link_is_on_by_default():
+    nodes = started(launch())
     assert 'link_model' in nodes
     # Everything on the drone publishes on sim/onboard/*: link_model passes it on.
     assert remaps(nodes['fc_bridge'])['fc/range'] == 'sim/onboard/range'
