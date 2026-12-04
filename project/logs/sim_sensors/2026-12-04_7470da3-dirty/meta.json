@@ -1,0 +1,21 @@
+{
+  "kind": "sim_sensors",
+  "name": null,
+  "date": "2026-12-04T12:30:15+00:00",
+  "host": "seame-5",
+  "commit": "7470da3f22641b2db1901ff04f2bb4fd6fd0b2bb",
+  "commit_short": "7470da3",
+  "commit_subject": "Merge pull request #304 from SEAME-pt/sim_link_tests",
+  "branch": "sim_rangefinder",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py",
+    "project/ros2/src/drone_bringup/worlds/room_world_surfaces.yaml",
+    "project/ros2/src/drone_fc_bridge/src/fc_bridge.cpp",
+    "project/ros2/src/drone_sim/drone_sim/floor_map.py",
+    "project/ros2/src/drone_sim/drone_sim/flow_model.py",
+    "project/ros2/src/drone_sim/test/test_floor_map.py"
+  ],
+  "uncommitted_other": [
+    "project/scripts/sim_flight_test.sh"
+  ]
+}

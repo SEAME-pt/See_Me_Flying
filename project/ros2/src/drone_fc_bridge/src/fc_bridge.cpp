@@ -54,6 +54,7 @@
 #include "sensor_msgs/msg/battery_state.hpp"
 #include "sensor_msgs/msg/range.hpp"
 #include "std_msgs/msg/bool.hpp"
+#include "std_msgs/msg/float64.hpp"
 #include "std_srvs/srv/set_bool.hpp"
 
 using namespace std::chrono_literals;
@@ -194,6 +195,12 @@ public:
       sim_odom_sub_ = create_subscription<Odometry>(
         sim_odom_topic, rclcpp::SensorDataQoS(),
         [this](const Odometry & msg) {on_sim_odom(msg);});
+        // The top of whatever is under the drone (flow_model, from the world's
+        // surfaces file): the rangefinder measures down to it, not to the floor.
+        // Nothing published (a world without a surfaces file): the floor, 0.
+        surface_sub_ = create_subscription<std_msgs::msg::Float64>(
+          "sim/surface_height", 10,
+          [this](const std_msgs::msg::Float64 & msg) {surface_height_ = msg.data;});
     } else {
       inav::LinkConfig link;
       link.host = declare_parameter<std::string>("msp_host", link.host);
@@ -432,7 +439,8 @@ private:
     attitude_pub_->publish(attitude);
 
     // Rangefinder pointing down the body z axis: reads longer when tilted.
-    // up_z is the world z component of the body z axis (1 when level).
+    // up_z is the world z component of the body z axis (1 when level). It sees
+    // the surface under the drone: the floor, or a table top surface_height_ up.
     Range range;
     range.header.stamp = sim.header.stamp;
     range.header.frame_id = "rangefinder";
@@ -444,7 +452,7 @@ private:
     range.max_range = param("range_max");
     const double up_z = 1.0 - 2.0 * (q.x * q.x + q.y * q.y);
     const double r = up_z > 0.0 ?
-      sim.pose.pose.position.z / up_z + noise(param("range_noise")) :
+      (sim.pose.pose.position.z - surface_height_) / up_z + noise(param("range_noise")) :
       std::numeric_limits<double>::infinity();   // upside down: no ground
     if (r > range.max_range) {
       range.range = std::numeric_limits<float>::infinity();    // REP 117: nothing in range
@@ -680,6 +688,7 @@ private:
   rclcpp::Publisher<QuaternionStamped>::SharedPtr attitude_pub_;
   rclcpp::Publisher<Range>::SharedPtr range_pub_;
   rclcpp::Subscription<Odometry>::SharedPtr sim_odom_sub_;
+  rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr surface_sub_;   // sim only
   rclcpp::Publisher<FcStatus>::SharedPtr status_pub_;
   rclcpp::Publisher<OpticalFlow>::SharedPtr flow_pub_;
   rclcpp::Publisher<BatteryState>::SharedPtr battery_pub_;
@@ -710,6 +719,7 @@ private:
   bool armed_{true};
   bool holding_{false};
   bool range_valid_{false};
+  double surface_height_{0.0};   // sim: m, top of what is under the drone
 
   std::mt19937 rng_{42};   // fixed seed: the same run drifts the same way
   std::normal_distribution<double> normal_{0.0, 1.0};

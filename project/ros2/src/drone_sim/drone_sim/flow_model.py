@@ -1,4 +1,6 @@
 # Synthetic optical flow sensor: fc/optical_flow from sim ground truth.
+# Also publishes sim/surface_height, the top of whatever is under the drone (floor
+# 0, a table 0.78 m), for fc_bridge's sim rangefinder: both see the same surface.
 
 import math
 import random
@@ -8,6 +10,7 @@ from drone_sim.floor_map import FloorMap
 from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
+from std_msgs.msg import Float64
 
 GOOD_QUALITY = 255
 
@@ -56,6 +59,7 @@ class FlowModel(Node):
         if self.floor:
             self.get_logger().info(f'flow quality from {path}')
         self.pub = self.create_publisher(OpticalFlow, 'fc/optical_flow', 10)
+        self.surface_pub = self.create_publisher(Float64, 'sim/surface_height', 10)
         self.create_subscription(
             Odometry, '/sim/ground_truth', self.on_truth, 10)
         self.get_logger().info(
@@ -66,9 +70,12 @@ class FlowModel(Node):
         up_z = 1.0 - 2.0 * (q.x * q.x + q.y * q.y)
         v = msg.twist.twist.linear
         w = msg.twist.twist.angular
-        z = msg.pose.pose.position.z
-        flow = ideal_flow(v.x, v.y, w.x, w.y, z, up_z)
         p = msg.pose.pose.position
+        # Height above the surface under the drone: the floor or a table top.
+        surface_h = self.floor.height(p.x, p.y) if self.floor else 0.0
+        self.surface_pub.publish(Float64(data=surface_h))
+        z = p.z - surface_h
+        flow = ideal_flow(v.x, v.y, w.x, w.y, z, up_z)
         surface = self.floor.quality(p.x, p.y) if self.floor else GOOD_QUALITY
         quality, fx, fy = measure(flow, z, self.min_height, self.max_rate,
                                   self.noise, self.quantize, self.rng, quality=surface)
