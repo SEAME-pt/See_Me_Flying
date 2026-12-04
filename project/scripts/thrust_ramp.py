@@ -7,12 +7,14 @@ throttle_without_althold, so the throttle stick here is thrust, not a climb
 rate. Publishes /fc/setpoint_velocity at 20 Hz: throttle 1000 until TMP/go
 exists, then start, start + step, ... every `every` seconds up to `max`.
 
-Lift-off: two range readings in a row `lift` above the ground (the highest
-reading while it sat still, or 0.02 m, the MTF-02P's minimum, when the ground
-is too close to read). Then it keeps that
-throttle until the range is `stop` above the ground, and cuts to 1000. It also
-cuts on the ceiling, on disarm, on MSP RC OVERRIDE off, on NAV ALTHOLD on, and
-on a lost link. Writes TMP/result.json and TMP/done.
+Lift-off: two range readings in a row `lift` above the ground (the median of
+the readings in the 2 s before go, or 0.02 m, the MTF-02P's minimum, when the
+ground is too close to read). Then it keeps that throttle until the range is
+`stop` above the ground, and cuts to 1000. It also cuts on the ceiling, on
+disarm, on NAV ALTHOLD on, and on MSP RC OVERRIDE off in a fresh status.
+While INAV's replies are late the ramp pauses on its step (INAV may be on the
+radio's sticks by then); after `gap` seconds without a reply it cuts.
+Writes TMP/result.json and TMP/done.
 
 If this script dies, fc_bridge gets no setpoint and sends throttle 1000.
 """
@@ -25,6 +27,8 @@ import time
 MAX_SPEED_Z = 0.3   # fc_bridge's max_speed_z: full throttle stick
 IDLE = 1000
 GROUND_UNREADABLE = 0.02   # m, the MTF-02P's minimum: the ground when it reads nothing closer
+GROUND_WINDOW_S = 2.0      # the readings this long before go are the ground
+FRESH_S = 0.3              # a status reply younger than this is current
 
 
 def z_for(throttle):
@@ -39,6 +43,9 @@ class Ramp:
         self.start, self.step, self.every, self.top = start, step, every, top
         self.lift, self.stop = lift, stop
         self.t0 = None
+        self.paused_s = 0.0     # time spent paused, not counted in the steps
+        self.paused_at = None
+        self.before = []        # (t, range) before go
         self.ground = None      # m; None: nothing finite on the ground (below the sensor's minimum)
         self.liftoff = None     # (throttle, t, range) at lift-off
         self.above = 0          # readings in a row `lift` above the ground
@@ -46,19 +53,34 @@ class Ramp:
         self.max_range = None
         self.steps = []         # (t, throttle) each time the stick changed
 
-    def on_ground(self, r):
-        """A range reading before the ramp: the ground is the highest finite one."""
-        if math.isfinite(r) and r > 0.0:
-            self.ground = r if self.ground is None else max(self.ground, r)
+    def on_ground(self, t, r):
+        """A range reading before go: only the last GROUND_WINDOW_S count."""
+        self.before.append((t, r))
+
+    def start_at(self, t):
+        """Go: the ground is the median finite reading of the last GROUND_WINDOW_S."""
+        self.t0 = t
+        recent = sorted(r for when, r in self.before
+                        if when >= t - GROUND_WINDOW_S and math.isfinite(r) and r > 0.0)
+        self.ground = recent[len(recent) // 2] if recent else None
+
+    def pause(self, t, on):
+        """Late replies: hold the current step without counting the time."""
+        if on and self.paused_at is None:
+            self.paused_at = t
+        elif not on and self.paused_at is not None:
+            self.paused_s += t - self.paused_at
+            self.paused_at = None
 
     def throttle(self, t):
         if self.t0 is None:
-            self.t0 = t
+            self.start_at(t)
         if self.done:
             return IDLE
         if self.liftoff:
             return self.liftoff[0]   # hold the lift-off throttle until `stop`
-        value = self.start + self.step * int((t - self.t0) // self.every)
+        now = self.paused_at if self.paused_at is not None else t
+        value = self.start + self.step * int((now - self.t0 - self.paused_s) // self.every)
         if value > self.top:
             self.done = f'ceiling {self.top} reached without lifting off'
             return IDLE
@@ -86,6 +108,7 @@ class Ramp:
                 'liftoff_t_s': self.liftoff[1] if self.liftoff else None,
                 'liftoff_range_m': self.liftoff[2] if self.liftoff else None,
                 'ground_range_m': self.ground, 'max_range_m': self.max_range,
+                'paused_s': round(self.paused_s, 2),
                 'stopped': self.done, 'steps': self.steps,
                 'settings': {'start': self.start, 'step': self.step, 'every_s': self.every,
                              'max': self.top, 'lift_m': self.lift, 'stop_m': self.stop}}
@@ -100,6 +123,8 @@ def main():
     ap.add_argument('--max', type=int, default=1500, help='ceiling: stops here without lift-off')
     ap.add_argument('--lift', type=float, default=0.03, help='m above the ground = lift-off')
     ap.add_argument('--stop', type=float, default=0.10, help='m above the ground: cut to idle')
+    ap.add_argument('--gap', type=float, default=1.0,
+                    help='s without a reply from INAV: cut (INAV is on the radio by then)')
     args = ap.parse_args()
     if not 1000 <= args.start <= args.max <= 1600:
         ap.error('need 1000 <= start <= max <= 1600')
@@ -121,20 +146,24 @@ def main():
         if state['started']:
             ramp.on_range(time.monotonic(), msg.range, state['throttle'])
         else:
-            ramp.on_ground(msg.range)
+            ramp.on_ground(time.monotonic(), msg.range)
 
     def on_status(msg):
         state['status'] = msg
         if not state['started']:
             return
+        now = time.monotonic()
+        # state_age_s: since INAV's last reply (-1: none yet).
+        fresh = 0.0 <= msg.state_age_s <= FRESH_S
+        ramp.pause(now, not fresh)
         if not msg.armed:
             ramp.abort('disarmed')
-        elif not msg.rc_override_active:
-            ramp.abort('MSP RC OVERRIDE off (SA)')
         elif msg.althold_active:
             ramp.abort('NAV ALTHOLD on: the stick is a climb rate, not thrust')
-        elif not msg.link_ok:
-            ramp.abort('link to INAV lost')
+        elif fresh and not msg.rc_override_active:
+            ramp.abort('MSP RC OVERRIDE off (SA)')
+        elif msg.state_age_s < 0.0 or msg.state_age_s > args.gap:
+            ramp.abort(f'no reply from INAV for over {args.gap:.1f} s')
 
     node.create_subscription(Range, '/fc/range', on_range, 10)
     node.create_subscription(FcStatus, '/fc/status', on_status, 10)
