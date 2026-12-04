@@ -59,6 +59,7 @@ TABLE_CROSS = 1.7    # m to the right, by the estimate: from the lane, across gr
 #                      (y 1.97 to 0.45), and on to the carpet before group 5 (y -1.34).
 #                      The estimate freezes over the table, so the drone truly flies
 #                      about 1.4 m further and stops near y = -0.5, on carpet.
+TABLE_TOP = 0.78     # m, group 4's top above the floor (room_world_surfaces.yaml)
 with open(os.path.join(SHARE, 'config', 'sim_test_limits.yaml')) as f:
     LIMITS = yaml.safe_load(f)['sensors']
 
@@ -300,7 +301,7 @@ class TestSimSensors(unittest.TestCase):
         # Flow is lost over the plain table: the estimate stops while the drone flies
         # on, and the mission, which steers by the estimate, overshoots.
         # The rangefinder sees the table top, 0.78 m up: holding its height on it, the
-        # drone climbs over the table and comes down after. Measured, not judged yet.
+        # drone climbs over the table and comes down after.
         x = self.truth.pose.pose.position.x
         self.send('goto', forward=TABLE_X - x, left=0.0, yaw=0.0, speed=0.0)
         self.sleep_sim(2.0)
@@ -326,8 +327,14 @@ class TestSimSensors(unittest.TestCase):
               f'and the estimate {lost_est:.3f} m: missed {missed:.0%} '
               f'(expected {lo:.0%}..{hi:.0%})')
         peak_z = max(s[4] for s in samples)
+        climb = peak_z - start_z
+        extra = climb - TABLE_TOP
         print(f'table climb: from {start_z:.3f} m to {peak_z:.3f} m above the floor '
-              f'({peak_z - start_z:+.3f} m), {self.truth.pose.pose.position.z:.3f} m after')
+              f'({climb:+.3f} m, {extra:+.3f} m past the table top, max '
+              f"{LIMITS['table_climb_extra']:.1f} m), "
+              f'{self.truth.pose.pose.position.z:.3f} m after')
+        self.assertGreater(climb, TABLE_TOP / 2, 'no climb: the rangefinder missed the table')
+        self.assertLess(extra, LIMITS['table_climb_extra'])
         self.assertGreater(lost_true, 1.0, 'under 1 m without flow: not across the table')
         self.assertGreater(samples[-1][1], 0, 'stopped over the table, not on carpet')
         self.assertGreaterEqual(missed, lo)
