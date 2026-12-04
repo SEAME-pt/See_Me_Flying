@@ -127,7 +127,10 @@ motor-music: up ## PROPS OFF: make motor-music MODE=calibrate | MODE=play SONG=f
 		*) echo 'Say MODE=calibrate or MODE=play SONG=path/song.rtttl'; exit 2 ;; esac
 	bash $(SCRIPTS)/motor_music/sing.sh $(MODE) $(if $(filter play,$(MODE)),"$(SONG)") $(ARGS)
 
+thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [ARGS="--start 1150 --max 1450"]
+	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
+
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
 	sim-keyboard sim-joy sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
 	bench wifi-rtt capture \
-	bench-rc bench-armed motor-music
+	bench-rc bench-armed motor-music thrust-ramp

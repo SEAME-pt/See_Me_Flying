@@ -16,7 +16,7 @@
 # to the throttle stick, -0.3 m/s (max_speed_z) = 1000 = idle, 0 = 1500 =
 # about half power. One publisher sends the setpoint for the whole run, at
 # idle until the ramp, so SA never switches onto a higher throttle. If ROS
-# stops sending while SA is on, fc_bridge centres the sticks: throttle 1500.
+# stops sending while SA is on, fc_bridge centres the sticks, throttle 1000.
 # The kill switch is the radio's arm switch: arming follows the radio only,
 # override or not.
 
@@ -28,7 +28,7 @@ LOOK_ARMED_OK=armed-ok
 IDLE="0 0 -0.3 0"   # throttle 1000
 bench_stop() {
     # The bridge first: its frames stop and INAV goes back to the radio. The
-    # feed last: without it the bridge would send throttle 1500.
+    # feed last: without it the bridge sends throttle 1000.
     stop_bridge
     stop_feed
     stop_bag
