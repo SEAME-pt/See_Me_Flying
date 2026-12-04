@@ -326,7 +326,8 @@ private:
     if (telemetry_stale_ == telemetry_fresh) {
       telemetry_stale_ = !telemetry_fresh;
       if (telemetry_stale_) {
-        RCLCPP_WARN(get_logger(), "No reply from INAV for over %.2f s: holding (centred sticks)",
+        RCLCPP_WARN(get_logger(), "No reply from INAV for over %.2f s: not following setpoints "
+          "(centred sticks; throttle 1500 only while NAV ALTHOLD holds, else 1000)",
           param("telemetry_timeout_s"));
       } else {
         RCLCPP_INFO(get_logger(), "INAV is answering: setpoints can be followed");
