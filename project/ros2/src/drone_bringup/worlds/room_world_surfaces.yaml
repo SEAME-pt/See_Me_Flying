@@ -1,4 +1,5 @@
-# Surfaces of room_world.sdf, for flow_model's flow quality.
+# Surfaces of room_world.sdf: flow_model's flow quality, and the top each one puts
+# under the drone for the sim's rangefinder (height).
 # Rectangles in world coordinates (m); heights are above the floor. Positions
 # read from models/room/meshes/room.stl. Where areas overlap, the later one wins.
  
