@@ -47,6 +47,9 @@ from sensor_msgs.msg import Range
 import yaml
 
 SHARE = get_package_share_directory('drone_bringup')
+# Through link_model, the Wi-Fi link's rate and delay, like sim.launch.py by
+# default. SIM_LINK=false (make sim-test LINK=false): everything instantly.
+LINK = os.environ.get('SIM_LINK', 'true')
 PASS_SPEED = 0.3     # m/s, the 4 m pass
 STEADY = 0.03        # m/s: flow is judged only while the true speed is this close to it
 LANE_Y = 2.7         # m, room_world: a carpet lane from wall to wall, clear of every table
@@ -64,7 +67,8 @@ with open(os.path.join(SHARE, 'config', 'sim_test_limits.yaml')) as f:
 def generate_test_description():
     sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(SHARE, 'launch', 'sim.launch.py')),
-        launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission'}.items())
+        launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission',
+                          'link': LINK}.items())
     return launch.LaunchDescription([sim, launch_testing.actions.ReadyToTest()])
 
 

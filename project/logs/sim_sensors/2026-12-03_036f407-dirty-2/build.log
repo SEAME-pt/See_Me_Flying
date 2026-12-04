@@ -1,0 +1,22 @@
+Starting >>> drone_interfaces
+Starting >>> drone_perception
+Starting >>> drone_safety
+Starting >>> drone_teleop
+Finished <<< drone_safety [1.13s]
+Finished <<< drone_perception [1.14s]
+Finished <<< drone_teleop [1.18s]
+Finished <<< drone_interfaces [9.15s]
+Starting >>> drone_dashboard
+Starting >>> drone_fc_bridge
+Starting >>> drone_mission
+Starting >>> drone_monitoring
+Starting >>> drone_sim
+Finished <<< drone_dashboard [1.25s]
+Finished <<< drone_sim [1.25s]
+Finished <<< drone_mission [1.26s]
+Finished <<< drone_monitoring [1.26s]
+Finished <<< drone_fc_bridge [14.2s]
+Starting >>> drone_bringup
+Finished <<< drone_bringup [2.22s]
+
+Summary: 10 packages finished [25.7s]
