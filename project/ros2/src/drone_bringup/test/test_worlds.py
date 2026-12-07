@@ -288,6 +288,34 @@ def test_drone_has_the_fpv_camera(world, bridge):
         f'the camera:=fpv window shows {shown}')
 
 
+def test_fpv_depth_and_the_sweep_see_from_the_fpv_camera(world, bridge):
+    # The depth camera is the answer key for the sweep's depth map, pixel by pixel:
+    # it must sit where fpv_camera is and see as wide, and the sweep must be told the
+    # same place (drone_colision's sweep.yaml), or the error measured is the mismatch.
+    if world.path.parent != WORLDS_DIR:
+        pytest.skip("Gazebo's own world: no FPV camera")
+    element, _ = the_drone(world, bridge)
+    sensors = {s.get('name'): s for s in element.iter('sensor')}
+    camera, depth = sensors['fpv_camera'], sensors.get('fpv_depth')
+    assert depth is not None, f'{world.path.name}: no fpv_depth sensor'
+    for tag in ('pose', 'camera/horizontal_fov', 'camera/image/width',
+                'camera/image/height'):
+        assert text(camera, tag, '').split() == text(depth, tag, '').split(), (
+            f'{world.path.name}: fpv_depth {tag} is {text(depth, tag)}, '
+            f'fpv_camera {text(camera, tag)}')
+    sweep = os.path.join(get_package_share_directory('drone_colision'), 'config',
+                         'sweep.yaml')
+    with open(sweep) as f:
+        cam = yaml.safe_load(f)['sweep_view']['ros__parameters']['camera']
+    x, y, z, roll, pitch, yaw = (float(v) for v in text(camera, 'pose').split())
+    assert (y, roll, yaw) == (0.0, 0.0, 0.0), f'{world.path.name}: fpv_camera is not centred'
+    told = (cam['forward'], cam['up'], cam['pitch_up'], cam['hfov'])
+    there = (x, z, -pitch, float(text(camera, 'camera/horizontal_fov')))
+    assert told == pytest.approx(there), (
+        f'{world.path.name}: fpv_camera (forward, up, pitch up, fov) is {there}, '
+        f'sweep.yaml says {told}')
+
+
 def model_dirs():
     return sorted(d for d in MODELS_DIR.iterdir() if d.is_dir()) if MODELS_DIR.is_dir() else []
 

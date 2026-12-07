@@ -643,8 +643,13 @@
            X3 (links, joints, rotors and plugins untouched), but looks like our
            drone: its own meshes are removed and models/fpv_drone's mesh is put
            on its body (pose explained in models/fpv_drone/model.sdf).
-           FPV camera, for sim.launch.py camera:=fpv: where the mesh has its
-           lens, tilted 20 deg up (negative pitch = up), 120 deg wide. -->
+           FPV camera, for sim.launch.py camera:=fpv: where the mesh has its lens
+           (13 cm ahead of the body centre, 1.5 cm above), tilted 20 deg up
+           (negative pitch = up), 120 deg wide. Not nearer the centre: the camera
+           would be inside the mesh, and the depth camera sees the mesh's inside
+           (it ignores visibility masks). On the real drone it was measured at 7 cm
+           (2026-12-07): the mesh may be bigger than the drone. Keep fpv_depth and
+           sweep.yaml at the same place (test_worlds.py). -->
       <experimental:params>
         <visual element_id="X3/base_link::X3/base_link_inertia_visual" action="remove"/>
         <visual element_id="X3/rotor_0::X3/rotor_0_visual" action="remove"/>
@@ -678,7 +683,7 @@
              the camera axis. Tests and comparisons only: the real drone has no such
              sensor, so never feed it to anything that flies. -->
         <sensor element_id="X3/base_link" action="add" name="fpv_depth" type="depth_camera">
-          <pose>0.24 0 0.03 0 -0.35 0</pose>
+          <pose>0.13 0 0.015 0 -0.35 0</pose>
           <update_rate>10</update_rate>
           <topic>fpv/depth</topic>
           <camera>

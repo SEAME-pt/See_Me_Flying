@@ -33,7 +33,6 @@ import numpy as np
 CLEAR, OBSTACLE, UNKNOWN = 'clear', 'obstacle', 'unknown'
 WIDTH, HEIGHT = 320, 240     # working size: smaller is faster
 FAR = 60.0                   # m: "very far", no visible shift
-MAX_COST = 40.0              # grey levels: caps the difference of one pixel
 
 
 @dataclass
@@ -42,8 +41,8 @@ class Camera:
 
     hfov: float = 2.09          # rad, horizontal field of view
     pitch_up: float = 0.35      # rad, tilted up from the body
-    forward: float = 0.24       # m, ahead of the body centre
-    up: float = 0.03            # m, above the body centre
+    forward: float = 0.13       # m, ahead of the body centre (the sim mesh's lens)
+    up: float = 0.015           # m, above the body centre
 
 
 @dataclass
@@ -65,6 +64,17 @@ class Config:
     blank: float = 6.0          # brightness change per pixel below this is blank
     blank_area: int = 400       # pixels: smaller blank areas are ignored
     blank_agree: float = 0.6    # share of the outline that must be on one surface
+    blank_window: int = 9       # pixels: side of the square the brightness change is averaged on
+    outline: int = 15           # pixels: width of the band around a blank area, as its outline
+    # Matching two images
+    window: int = 9             # pixels: side of the square the differences are added up on
+    max_cost: float = 40.0      # grey levels: caps the difference of one pixel
+    max_match: float = 10.0     # a match must cost less than this
+    min_detail: float = 2.0     # the worse choice must cost more than this, or nothing tells
+    far_ratio: float = 0.6      # a thing must cost less than this share of "very far"
+    clear_ratio: float = 0.8    # clearly better: costs less than this share of the other
+    apart: int = 5              # steps: the second best must be further than this from the best
+    nearest_share: float = 0.1  # the distance ahead is this percentile of the points found
 
 
 @dataclass
@@ -84,6 +94,7 @@ class Result:
     reason: str = ''
     seen: float = 0.0                                   # share of the corridor view checked
     pixels: Any = field(default=None, repr=False)       # (n, 2) pixels of the points found
+    depth: Any = field(default=None, repr=False)        # (240, 320) m, nan where no answer
 
 
 def rotation(q: Tuple[float, float, float, float]) -> np.ndarray:
@@ -230,6 +241,7 @@ class PlaneSweep:
     def _costs(self, img: np.ndarray, rot: np.ndarray, pos: np.ndarray,
                sources: List[Tuple[np.ndarray, np.ndarray, np.ndarray]]) -> np.ndarray:
         """Return how badly the images match, per distance (the last is FAR) and pixel."""
+        cfg = self.cfg
         depths = list(self.depths) + [FAR]
         costs = np.zeros((len(depths), HEIGHT, WIDTH), np.float32)
         normal = np.array([0.0, 0.0, 1.0])
@@ -240,25 +252,30 @@ class PlaneSweep:
                 warped = cv2.warpPerspective(
                     old, h, (WIDTH, HEIGHT), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
                     borderMode=cv2.BORDER_CONSTANT, borderValue=-999)
-                diff = np.minimum(np.abs(img - warped), MAX_COST)
-                diff[warped < -1] = MAX_COST              # was outside the older image
-                costs[i] += cv2.boxFilter(diff, -1, (9, 9))
+                diff = np.minimum(np.abs(img - warped), cfg.max_cost)
+                diff[warped < -1] = cfg.max_cost          # was outside the older image
+                costs[i] += cv2.boxFilter(diff, -1, (cfg.window, cfg.window))
         return costs / len(sources)
 
     def _decide(self, img: np.ndarray, costs: np.ndarray, axes: np.ndarray) -> Result:
         cfg, near, far = self.cfg, costs[:-1], costs[-1]
         best = near.argmin(0)
         cost = np.take_along_axis(near, best[None], 0)[0]
-        others = np.abs(np.arange(cfg.steps)[:, None, None] - best[None]) > 5
+        others = np.abs(np.arange(cfg.steps)[:, None, None] - best[None]) > cfg.apart
         second = np.where(others, near, np.inf).min(0)
         # A thing: one clear best distance, better than "far", not at the list's ends.
-        found = ((cost < 0.6 * far) & (cost < 0.8 * second) & (far > 2.0) & (cost < 10)
+        found = ((cost < cfg.far_ratio * far) & (cost < cfg.clear_ratio * second)
+                 & (far > cfg.min_detail) & (cost < cfg.max_match)
                  & (best > 0) & (best < cfg.steps - 1))
         inv = np.where(found, 1 / self.depths[best], 0.0)
         view = self._inside(self.rays * cfg.warn_m @ axes.T)
         surface = self.blank_surfaces(img, found, inv, near, far, view)
         known = found | (surface > 0)
         inv = np.where(found, inv, surface)
+        # Distance along the camera axis per pixel, as a depth camera gives it; nan where
+        # there is no answer (no prediction, not "far"). Only for measuring the sweep.
+        depth = np.full(img.shape, np.nan, np.float32)
+        depth[known] = 1 / inv[known]
         points = (self.rays[known] / inv[known][:, None]) @ axes.T
         inside = self._inside(points)
         pixels = np.argwhere(known)[inside][:, ::-1]
@@ -267,19 +284,20 @@ class PlaneSweep:
         close = self.depths < cfg.warn_m
         near_cost = near[close].min(0)
         rest = np.minimum(near[~close].min(0), far)
-        checked = (rest < 0.8 * near_cost) & (rest < 10) & (near_cost > 2.0)
+        checked = ((rest < cfg.clear_ratio * near_cost) & (rest < cfg.max_match)
+                   & (near_cost > cfg.min_detail))
         checked |= surface > 0
         seen = float(checked[view].mean()) if view.any() else 0.0
 
         if len(ahead) >= cfg.min_points:
-            distance = float(ahead[int(0.1 * len(ahead))])
+            distance = float(ahead[int(cfg.nearest_share * len(ahead))])
             if distance < cfg.warn_m:
-                return Result(OBSTACLE, distance, 'close', seen, pixels)
+                return Result(OBSTACLE, distance, 'close', seen, pixels, depth)
         else:
             distance = math.inf
         if seen < cfg.min_seen:
-            return Result(UNKNOWN, math.nan, 'not enough detail', seen, pixels)
-        return Result(CLEAR, distance, 'checked', seen, pixels)
+            return Result(UNKNOWN, math.nan, 'not enough detail', seen, pixels, depth)
+        return Result(CLEAR, distance, 'checked', seen, pixels, depth)
 
     def blank_surfaces(self, img: np.ndarray, found: np.ndarray, inv: np.ndarray,
                        near: np.ndarray, far: np.ndarray, view: np.ndarray) -> np.ndarray:
@@ -292,17 +310,20 @@ class PlaneSweep:
         cfg = self.cfg
         change = (np.abs(cv2.Sobel(img, cv2.CV_32F, 1, 0))
                   + np.abs(cv2.Sobel(img, cv2.CV_32F, 0, 1)))
-        blank = (cv2.boxFilter(change, -1, (9, 9)) < cfg.blank).astype(np.uint8)
+        blank = (cv2.boxFilter(change, -1, (cfg.blank_window, cfg.blank_window))
+                 < cfg.blank).astype(np.uint8)
         # Outline pixels that are clearly far count as votes for "not a near surface".
         nearer = near[:30].min(0)
-        distant = (far < 0.8 * nearer) & (far < 10) & (nearer > 2.0) & ~found
+        distant = ((far < cfg.clear_ratio * nearer) & (far < cfg.max_match)
+                   & (nearer > cfg.min_detail) & ~found)
         out = np.zeros(img.shape)
         count, labels, stats, middle = cv2.connectedComponentsWithStats(blank)
         for i in range(1, count):
             area = labels == i
             if stats[i, cv2.CC_STAT_AREA] < cfg.blank_area or not (area & view).any():
                 continue
-            grown = cv2.dilate(area.astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+            band = np.ones((cfg.outline, cfg.outline), np.uint8)
+            grown = cv2.dilate(area.astype(np.uint8), band) > 0
             ring = np.argwhere(grown & ~area & (found | distant))
             if len(ring) < cfg.min_points:
                 continue

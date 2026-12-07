@@ -1,0 +1,52 @@
+# sweep_view: is the way ahead clear? (drone_colision/sweep.py explains the math)
+#
+# Lengths in m, times in s, angles in rad, image sizes in pixels of the 320x240
+# working image. These are the defaults in sweep.py; test_config.py checks that
+# every setting is here with the right type. Write floats with a dot (1.0, not 1):
+# ROS refuses a value of another type than the default.
+
+sweep_view:
+  ros__parameters:
+    silence_s: 0.5          # no answer for this long: publish unknown
+
+    # The camera (fpv_camera in the worlds). The real camera is not calibrated yet.
+    camera:
+      hfov: 2.09            # horizontal field of view
+      pitch_up: 0.35        # tilted up from the body
+      forward: 0.13         # ahead of the body centre: the mesh's lens (real drone: 0.07)
+      up: 0.015             # above the body centre
+
+    # What counts as in the way
+    warn_m: 1.5             # OBSTACLE below this; forward_flight's stop_m must be less
+    half_width: 0.5         # corridor the drone flies through
+    half_height: 0.4
+    min_points: 40          # pixels needed to call something a thing
+    min_seen: 0.2           # share of the corridor view that must be checked for CLEAR
+    nearest_share: 0.1      # the distance ahead is this percentile of the points found
+
+    # Distances tried (evenly in 1 / distance)
+    nearest: 0.35
+    farthest: 8.0
+    steps: 40
+
+    # Images used and when to give up
+    baselines: [0.15, 0.35] # how far the drone must have moved since the older images
+    max_age: 1.2            # older images are dropped
+    min_height: 0.6         # lower than this the floor is inside the corridor
+    max_speed: 5.0          # faster than this (m/s) is an odometry jump
+
+    # Matching two images (costs in grey levels)
+    window: 9               # side of the square the differences are added up on
+    max_cost: 40.0          # caps the difference of one pixel
+    max_match: 10.0         # a match must cost less than this
+    min_detail: 2.0         # the worse choice must cost more than this, or nothing tells
+    far_ratio: 0.6          # a thing must cost less than this share of "very far"
+    clear_ratio: 0.8        # clearly better: costs less than this share of the other
+    apart: 5                # steps: the second best must be further than this from the best
+
+    # Blank areas (plain walls): taken as the flat surface their outline is on
+    blank: 6.0              # brightness change per pixel below this is blank
+    blank_window: 9         # side of the square the brightness change is averaged on
+    blank_area: 400         # smaller blank areas are ignored
+    blank_agree: 0.6        # share of the outline that must be on one surface
+    outline: 15             # width of the band around a blank area, used as its outline

@@ -455,9 +455,9 @@ def test_the_station_starts_next_to_a_running_sim():
 WALL_FILE = PACKAGE_DIR / 'launch' / 'wall_mission.launch.py'
 
 
-def wall_mission(env_display='', **arguments):
+def wall_mission(env_display='', path=WALL_FILE, **arguments):
     """Return (arguments given to sim.launch.py, {executable: Node arguments})."""
-    spec = importlib.util.spec_from_file_location('wall_launch', WALL_FILE)
+    spec = importlib.util.spec_from_file_location('wall_launch', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.Node = RecordedNode
@@ -467,7 +467,7 @@ def wall_mission(env_display='', **arguments):
     declared = {e.name: e for e in entities if isinstance(e, DeclareLaunchArgument)}
     (setup,) = [e for e in entities if isinstance(e, OpaqueFunction)]
     unknown = set(arguments) - set(declared)
-    assert not unknown, f'wall_mission.launch.py has no argument {sorted(unknown)}'
+    assert not unknown, f'{path.name} has no argument {sorted(unknown)}'
     context = LaunchContext()
     for name, decl in declared.items():
         context.launch_configurations[name] = arguments.get(
@@ -509,6 +509,14 @@ def test_wall_mission_station_reads_the_unpacked_camera():
     assert remaps(nodes['sweep_view']) == {}           # one machine: Gazebo's camera directly
 
 
+def test_wall_mission_sweep_view_reads_its_config_file():
+    _, nodes = wall_mission()
+    (path,) = [p for p in nodes['sweep_view']['parameters'] if isinstance(p, str)]
+    assert path.endswith(os.path.join('drone_colision', 'config', 'sweep.yaml'))
+    assert os.path.isfile(path)                         # installed by drone_colision
+    assert 'warn_m' not in values(nodes['sweep_view'])  # sweep.yaml is the one place
+
+
 def test_wall_mission_window_only_with_a_screen():
     def show(display, value):
         _, nodes = wall_mission(env_display=display, show=value)
@@ -516,3 +524,20 @@ def test_wall_mission_window_only_with_a_screen():
     assert show('', 'auto') is False                   # the Pi over SSH
     assert show(':0', 'auto') is True
     assert show('', 'true') is True and show(':0', 'false') is False
+
+
+# ---------- circuit_sweep.launch.py: circuit_flight, measuring the sweep's depth map ----------
+
+CIRCUIT_FILE = PACKAGE_DIR / 'launch' / 'circuit_sweep.launch.py'
+
+
+def test_circuit_sweep_flies_the_circuit_in_the_room_and_measures():
+    sim_arguments, nodes = wall_mission(path=CIRCUIT_FILE)
+    assert sim_arguments['world'] == 'room_world.sdf'
+    assert sim_arguments['radio'] == 'false' and sim_arguments['demo'] == 'false'
+    assert set(sim_arguments) <= set(declared_arguments())
+    assert {'sweep_view', 'depth_check', 'circuit_flight'} <= set(nodes)
+    assert values(nodes['depth_check'])['name'] == 'circuit_room_world'
+    assert nodes['circuit_flight']['on_exit']          # the flight's end stops it all
+    (path,) = [p for p in nodes['sweep_view']['parameters'] if isinstance(p, str)]
+    assert path.endswith(os.path.join('drone_colision', 'config', 'sweep.yaml'))

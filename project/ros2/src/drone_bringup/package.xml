@@ -19,6 +19,7 @@
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>drone_sim</exec_depend>
+  <exec_depend>drone_colision</exec_depend>
   <exec_depend>joy</exec_depend>
   <exec_depend>drone_teleop</exec_depend>
   <!-- part:=drone/station: the camera crosses the network as JPEG -->
@@ -44,6 +45,7 @@
   <test_depend>drone_mission</test_depend>
   <test_depend>drone_safety</test_depend>
   <test_depend>drone_sim</test_depend>
+  <test_depend>drone_colision</test_depend>
   <test_depend>drone_teleop</test_depend>
   <test_depend>drone_interfaces</test_depend>
   <test_depend>geometry_msgs</test_depend>

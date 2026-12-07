@@ -1,0 +1,7 @@
+run_id,timestamp_utc,host,link,section,item,value,unit,status,n,mean,std,min,max,p05,p95,p99,notes
+16a21977,2026-12-01T19:53:09+00:00,seame-10,tcp://192.168.4.1:23,env,python,3.8.18,,INFO,,,,,,,,,
+16a21977,2026-12-01T19:53:09+00:00,seame-10,tcp://192.168.4.1:23,env,os,Linux-6.8.0-149-generic-x86_64-with-glibc2.34,,INFO,,,,,,,,,
+16a21977,2026-12-01T19:53:09+00:00,seame-10,tcp://192.168.4.1:23,env,machine,x86_64,,INFO,,,,,,,,,
+16a21977,2026-12-01T19:53:09+00:00,seame-10,tcp://192.168.4.1:23,env,is_raspberry_pi,0,,INFO,,,,,,,,,
+16a21977,2026-12-01T19:53:09+00:00,seame-10,tcp://192.168.4.1:23,env,args,--logbook after MTF green wire resolder,,INFO,,,,,,,,,
+16a21977,2026-12-01T19:53:09+00:00,seame-10,tcp://192.168.4.1:23,run,link_lost,[Errno 104] Connection reset by peer,,FAIL,,,,,,,,,

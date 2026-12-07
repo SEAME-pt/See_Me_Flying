@@ -186,7 +186,7 @@
            20 deg up (negative pitch = up), 120 deg wide. -->
       <experimental:params>
         <sensor element_id="X3/base_link" action="add" name="fpv_camera" type="camera">
-          <pose>0.24 0 0.03 0 -0.35 0</pose>
+          <pose>0.13 0 0.015 0 -0.35 0</pose>
           <update_rate>30</update_rate>
           <topic>fpv/image</topic>
           <camera>
@@ -204,7 +204,7 @@
              the camera axis. Tests and comparisons only: the real drone has no such
              sensor, so never feed it to anything that flies. -->
         <sensor element_id="X3/base_link" action="add" name="fpv_depth" type="depth_camera">
-          <pose>0.24 0 0.03 0 -0.35 0</pose>
+          <pose>0.13 0 0.015 0 -0.35 0</pose>
           <update_rate>10</update_rate>
           <topic>fpv/depth</topic>
           <camera>

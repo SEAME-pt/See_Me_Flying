@@ -1,23 +1,34 @@
 """
 sweep_view: is the way ahead clear? From the camera and the odometry, with math only.
 
-Reads camera/image and fc/odom (drone_sim/sweep.py explains the math). Publishes:
+Reads camera/image and fc/odom (drone_colision/sweep.py explains the math). Publishes:
   obstacle/state        std_msgs/String: clear, obstacle or unknown
   obstacle/front_range  sensor_msgs/Range: distance ahead in m, stamped with the
                         image's time; inf = nothing found, nan = unknown
+  obstacle/depth        sensor_msgs/Image 32FC1, 320x240: distance along the camera
+                        axis per pixel in m, nan where the sweep had no answer (all nan
+                        when no sweep ran: turning, hovering); stamped with the image's
+                        time. Only while someone listens (depth_check).
 Unknown is also published when images or odometry stop. It only warns; nothing
 is stopped. Unknown must never be treated as clear.
 
 The window shows the camera with the corridor at the warning distance (box), the
 points found in it (dots) and the answer.
+
+Settings: config/sweep.yaml. Each field of sweep.Config is a parameter of the same
+name, each field of sweep.Camera one named camera.<field>; a missing one keeps the
+default in sweep.py.
 """
+from dataclasses import fields, replace
 import math
 import time
 
 import cv2
 from cv_bridge import CvBridge
-from drone_sim.sweep import Config, HEIGHT, OBSTACLE, OdomBuffer, PlaneSweep, Result, WIDTH
+from drone_colision.sweep import (Camera, Config, HEIGHT, OBSTACLE, OdomBuffer, PlaneSweep,
+                                  Result, WIDTH)
 from nav_msgs.msg import Odometry
+import numpy as np
 import rclpy
 from rclpy._rclpy_pybind11 import RCLError
 from rclpy.clock import Clock, ClockType
@@ -34,13 +45,25 @@ def seconds(stamp):
     return stamp.sec + stamp.nanosec * 1e-9
 
 
+def from_parameters(node, settings, prefix=''):
+    """Return settings with each field replaced by the ROS parameter prefix + its name."""
+    values = {}
+    for f in fields(settings):
+        default = getattr(settings, f.name)
+        if isinstance(default, tuple):      # ROS has lists, not tuples
+            values[f.name] = tuple(node.declare_parameter(prefix + f.name, list(default)).value)
+        else:
+            values[f.name] = node.declare_parameter(prefix + f.name, default).value
+    return replace(settings, **values)
+
+
 class SweepView(Node):
     def __init__(self):
         super().__init__('sweep_view')
         self.show = self.declare_parameter('show', True).value
         self.silence_s = self.declare_parameter('silence_s', 0.5).value
-        self.cfg = Config(warn_m=self.declare_parameter('warn_m', 1.5).value)
-        self.sweep = PlaneSweep(cfg=self.cfg)
+        self.cfg = from_parameters(self, Config())
+        self.sweep = PlaneSweep(from_parameters(self, Camera(), 'camera.'), self.cfg)
         self.odom = OdomBuffer()
         self.bridge = CvBridge()
         self.pending = None               # newest image, waiting for its odometry
@@ -48,6 +71,7 @@ class SweepView(Node):
         self.ms = 0.0
         self.state_pub = self.create_publisher(String, 'obstacle/state', 10)
         self.range_pub = self.create_publisher(Range, 'obstacle/front_range', 10)
+        self.depth_pub = self.create_publisher(Image, 'obstacle/depth', 10)
         # Depth 1: only the newest image counts. Odometry: none may be lost meanwhile.
         latest = QoSProfile(depth=1, reliability=qos_profile_sensor_data.reliability)
         self.create_subscription(Image, 'camera/image', self.on_image, latest)
@@ -82,6 +106,12 @@ class SweepView(Node):
         self.ms += 0.2 * (1000 * (time.perf_counter() - start) - self.ms)
         self.answered = time.monotonic()
         self.publish(result, msg.header.stamp)
+        if self.depth_pub.get_subscription_count() > 0:
+            nothing = np.full((HEIGHT, WIDTH), np.nan, np.float32)
+            depth = self.bridge.cv2_to_imgmsg(
+                nothing if result.depth is None else result.depth, '32FC1')
+            depth.header = msg.header             # the camera's time and frame
+            self.depth_pub.publish(depth)
         if result.state == OBSTACLE:
             self.get_logger().warn(
                 f'Obstacle ahead: {result.distance:.2f} m, should not fly forward',

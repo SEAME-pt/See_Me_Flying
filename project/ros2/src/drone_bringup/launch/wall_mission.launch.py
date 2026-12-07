@@ -21,7 +21,6 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-WARN_M = 1.5    # m: sweep_view warns, and checks the way up to here; stop_m must be less
 STATION_IMAGE = '/station/camera/image'   # sim.launch.py's, where the station unpacks the camera
 
 
@@ -42,9 +41,10 @@ def setup(context):
     # and imshow without one would end sweep_view).
     show = arg('show') == 'true' or (arg('show') == 'auto' and bool(os.environ.get('DISPLAY')))
     camera = [('camera/image', STATION_IMAGE)] if part == 'station' else []
-    actions.append(Node(package='drone_sim', executable='sweep_view', output='screen',
-                        remappings=camera,
-                        parameters=[clock, {'warn_m': WARN_M, 'show': show}]))
+    # Its settings, warn_m among them (stop_m must be less), are in drone_colision's sweep.yaml.
+    sweep = os.path.join(get_package_share_directory('drone_colision'), 'config', 'sweep.yaml')
+    actions.append(Node(package='drone_colision', executable='sweep_view', output='screen',
+                        remappings=camera, parameters=[sweep, clock, {'show': show}]))
     # Without it nothing would cancel the Goto: if it dies, everything stops (split:
     # the station does, and fc_bridge on the laptop gets no setpoints and holds).
     actions.append(Node(

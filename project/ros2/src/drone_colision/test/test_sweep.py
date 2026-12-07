@@ -6,7 +6,7 @@ A scene is a list of upright rectangles facing the drone, each with a texture.
 import math
 
 import cv2
-from drone_sim import sweep as sw
+from drone_colision import sweep as sw
 import numpy as np
 import pytest
 
@@ -207,3 +207,33 @@ def test_blank_wall_with_a_visible_outline_is_an_obstacle():
 def test_blank_sky_above_far_things_is_no_obstacle():
     low = panel(30.0, 200, texture(1), 12, z=(-50, 4))
     assert all(r.state != sw.OBSTACLE for r in fly([low], forward(3.0)))
+
+
+def true_depth(wall_x, p):
+    """Return the distance along the camera axis to an upright wall at wall_x, per pixel."""
+    sweep = sw.PlaneSweep()
+    rays = sweep.rays @ (p.rot @ sweep.mount).T
+    o = p.pos + p.rot @ sweep.offset
+    return (wall_x - o[0]) / rays[..., 0]
+
+
+def test_depth_map_of_a_wall_at_2_m_reads_about_2_m():
+    poses = forward(4.0 - 2.0)
+    depth = fly([BACK, WALL], poses)[-1].depth
+    assert depth.shape == (sw.HEIGHT, sw.WIDTH)
+    answered = np.isfinite(depth)
+    assert answered.mean() > 0.8                   # coverage: a textured wall fills the view
+    true = true_depth(4.0, poses[-1])
+    assert true[sw.HEIGHT // 2, sw.WIDTH // 2] == pytest.approx(2.12, abs=0.01)  # tilted 20 deg
+    error = np.abs(depth[answered] - true[answered]) / true[answered]
+    assert np.median(error) < 0.06
+    assert np.percentile(error, 90) < 0.12
+
+
+def test_depth_map_is_nan_where_there_is_no_answer():
+    depth = fly([BLANK], forward(4.0 - 1.4))[-1].depth
+    assert np.isnan(depth).mean() > 0.95           # blank: no prediction, never a guess
+
+
+def test_no_depth_map_when_no_sweep_ran():
+    assert fly([BACK, WALL], [pose(0.0)] * 5)[-1].depth is None     # hovering
