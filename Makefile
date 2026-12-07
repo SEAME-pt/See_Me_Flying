@@ -27,6 +27,13 @@ down: ## Stop and remove the dev container (and monitoring/dashboard, if running
 clean-volumes: ## Stop everything and delete the volumes (Gazebo model cache, Prometheus and Grafana data)
 	$(COMPOSE) --profile monitoring down -v
 
+purge: ## DELETE all of this repo's Docker containers, volumes and images, .env, ros2 build/install/log (asks first)
+	@read -rp "Delete all of this repo's Docker containers, volumes and images, .env and the ROS build? [y/N] " ok && [ "$$ok" = y ]
+	-@$(COMPOSE) exec -T $(SERVICE) bash -c 'rm -rf ~/ros2_ws/build ~/ros2_ws/install ~/ros2_ws/log' 2>/dev/null
+	$(COMPOSE) --profile monitoring --profile dashboard down --volumes --rmi all --remove-orphans
+	rm -rf project/ros2/build project/ros2/install project/ros2/log
+	rm -f .env
+
 logs: ## Follow container logs
 	$(COMPOSE) logs -f $(SERVICE)	
 
@@ -59,6 +66,13 @@ sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
+
+CAMERA ?= free
+sim-gazebo: ws ## Gazebo in this terminal, no new tabs [CAMERA=free|fpv|follow] [ARGS="..."]
+	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
+	$(COMPOSE) exec -e DISPLAY=$$DISPLAY $(SERVICE) bash -c 'cd ~/ros2_ws && \
+		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
+		ros2 launch drone_bringup sim.launch.py source:=none radio:=false camera:=$(CAMERA) $(ARGS)'
 
 # Own ROS domain and Gazebo partition: teammates' sims on domain 6 can't mix in.
 SIM_DOMAIN ?= 60
@@ -131,6 +145,6 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
+	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
 	bench wifi-rtt capture \
 	bench-rc bench-armed motor-music thrust-ramp
