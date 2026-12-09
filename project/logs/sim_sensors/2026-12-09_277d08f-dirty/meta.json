@@ -1,0 +1,14 @@
+{
+  "kind": "sim_sensors",
+  "name": null,
+  "date": "2026-12-09T14:25:12+00:00",
+  "host": "seame-5",
+  "commit": "277d08f9d30469d8a458ba92815d9e03c0b92bb6",
+  "commit_short": "277d08f",
+  "commit_subject": "Merge pull request #308 from SEAME-pt/feature/yolo11n",
+  "branch": "sim_CI_fix",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/worlds/room_world.sdf"
+  ],
+  "uncommitted_other": []
+}
