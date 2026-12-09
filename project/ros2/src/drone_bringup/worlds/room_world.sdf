@@ -57,10 +57,10 @@
       <cast_shadows>false</cast_shadows>
     </light>
 
-    <!-- Mesh floor surface is at z = 0.5, so lower the room to put it at 0 -->
+    <!-- room.glb's floor surface is at z = 0.044, so lower the room to put it at 0 -->
     <include>
       <uri>model://room</uri>
-      <pose>0 0 -0.5 0 0 0</pose>
+      <pose>0 0 -0.044 0 0 0</pose>
     </include>
 
     <include>
