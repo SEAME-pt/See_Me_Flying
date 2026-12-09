@@ -39,14 +39,15 @@ estimator:
 
 link_model:
   ros__parameters:
-    # The Wi-Fi link (link:=true), from the bench on Nov 16-17: the state reaches
-    # ROS at 10 Hz, and a setpoint shows in fc/rc 170-270 ms after it is sent.
+    # The Wi-Fi link (link:=true), from the bench on Dec 4 (D1 Mini running esp-link,
+    # 1000 round trips: median 10.5 ms, p95 28 ms, p99 45 ms, one of 665 ms). The
+    # state reaches ROS at 10 Hz (fc_bridge's poll cycle with the inav backend).
     # Each way: one message per cycle, then delay_s + up to jitter_s late.
     # The one place to change them (colcon build drone_bringup after), or live:
     # ros2 param set /link_model delay_s 0.02
     rate_hz: 10.0      # fc_bridge's poll cycle with the inav backend
-    delay_s: 0.01      # s, the fastest one-way trip
-    jitter_s: 0.08     # s, so 10-90 ms one way: round trips were 0-40 or 140-180 ms
+    delay_s: 0.005     # s, the fastest one-way trip (RTT median 10.5 ms / 2)
+    jitter_s: 0.015    # s, so 5-20 ms one way: covers the RTT up to about its p97
     seed: -1           # < 0: different delays every run
 
 safety_manager:

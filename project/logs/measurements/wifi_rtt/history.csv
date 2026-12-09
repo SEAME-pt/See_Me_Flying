@@ -1,0 +1,2 @@
+run,date,commit,dirty,host,result,fails,notes,duration_s,rate_hz,sent,answered,lost,lost_pct,late,corrupted,min_ms,median_ms,p90_ms,p99_ms,max_ms,jitter_ms,args,note
+2026-12-04_c72d073,2026-12-04T16:28:00+00:00,c72d073,False,tcp://192.168.4.1:23,PASS,0,2,64.6,15.5,1000,1000,0,0.0,0,0,3.42,10.53,24.6,45.54,665.3,21.96,"--logbook D1 Mini, bench --logbook-name wifi_rtt --skip sensors,load --rtt-commands API_VERSION --rtt-count 200 --rtt-interval 0.05 --timeout 2 --rtt-count 1000","D1 Mini, bench"
