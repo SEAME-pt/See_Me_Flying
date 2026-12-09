@@ -178,6 +178,27 @@ std::optional<Status> decode_status(const Payload & p)
   return s;
 }
 
+std::vector<std::string> arming_blocker_names(uint32_t arming_flags)
+{
+  // armingFlag_e in INAV 9.1.0 (fc/runtime_config.h), bits 6-30.
+  static const char * const names[32] = {
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    "geozone", "failsafe_system", "not_level", "sensors_calibrating",
+    "system_overloaded", "navigation_unsafe", "compass_not_calibrated",
+    "accelerometer_not_calibrated", "arm_switch", "hardware_failure", "boxfailsafe",
+    nullptr, "rc_link", "throttle", "cli", "cms_menu", "osd_menu",
+    "rollpitch_not_centered", "servo_autotrim", "out_of_memory", "invalid_setting",
+    "pwm_output_error", "no_prearm", "dshot_beeper", "landing_detected", nullptr};
+  std::vector<std::string> out;
+  const uint32_t blockers = arming_flags & ARMING_BLOCKERS;
+  for (int bit = 0; bit < 32; ++bit) {
+    if (blockers >> bit & 1u) {
+      out.push_back(names[bit] ? names[bit] : "bit_" + std::to_string(bit));
+    }
+  }
+  return out;
+}
+
 std::optional<OpticalFlow> decode_optical_flow(const Payload & p)
 {
   if (p.size() < 9) {

@@ -21,10 +21,33 @@ fc_bridge:
     range_fov: 0.070  # rad, 4 deg full cone (spec: 2 deg half-angle)
     publish_odom: false   # fc/odom comes from the estimator
 
+fc_telemetry:
+  ros__parameters:
+    # Sim only: fc/motors, fc/battery, fc/rc as INAV sends them (drone_sim).
+    max_rotor_rad_s: 800.0   # the X3's maxRotVelocity: motor output 2000
+    rotor_slowdown: 10.0     # the X3's rotorVelocitySlowdownSim (joint = motor / 10)
+    cells: 4                 # our pack: 4S (docs/Li-Po_Battery_Tests.md)
+    capacity_mah: 1300.0     # PLACEHOLDER: the pack's label
+    idle_current_a: 0.5
+    full_current_a: 20.0     # PLACEHOLDER: four motors at full output (hover ~15 A)
+    rate_hz: 10.0
+
 estimator:
   ros__parameters:
     hold_s: 0.3      # s, keep the last speed this long after flow is lost
     vz_window: 0.6   # s, heights used for vertical speed
+
+link_model:
+  ros__parameters:
+    # The Wi-Fi link (link:=true), from the bench on Nov 16-17: the state reaches
+    # ROS at 10 Hz, and a setpoint shows in fc/rc 170-270 ms after it is sent.
+    # Each way: one message per cycle, then delay_s + up to jitter_s late.
+    # The one place to change them (colcon build drone_bringup after), or live:
+    # ros2 param set /link_model delay_s 0.02
+    rate_hz: 10.0      # fc_bridge's poll cycle with the inav backend
+    delay_s: 0.01      # s, the fastest one-way trip
+    jitter_s: 0.08     # s, so 10-90 ms one way: round trips were 0-40 or 140-180 ms
+    seed: -1           # < 0: different delays every run
 
 safety_manager:
   ros__parameters:
@@ -36,6 +59,22 @@ metrics_exporter:
   ros__parameters:
     # Serves 127.0.0.1:9105 (parameters address, port), scraped by monitoring/prometheus.yml
     stale_after_s: 3.0      # a topic quiet this long: its values show NO DATA in Grafana
+
+foxglove_bridge:
+  ros__parameters:
+    # Only with foxglove:=true. No login: anyone who reaches the port sees every
+    # topic, so keep it on a private network (the Pi's hotspot, not the school's).
+    port: 8765
+    address: "0.0.0.0"
+    # Read-only: no clientPublish, services or parameters (viewers could otherwise
+    # publish setpoints or change parameters). connectionGraph: who talks to whom.
+    capabilities: ["connectionGraph"]
+
+dashboard:
+  ros__parameters:
+    # Only with foxglove:=true. A topic quiet this long shows NO DATA.
+    stale_after_s: 2.0
+    rate_hz: 10.0
 
 mission:
   ros__parameters:

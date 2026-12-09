@@ -23,7 +23,7 @@
 # Everything into project/logs/measurements/motor_music/<date>_<commit>/.
 #
 # Kill switch: the radio's arm switch. If sing.py stops while SA is on,
-# fc_bridge centres the throttle (1500): disarm.
+# fc_bridge sends throttle 1000: still, disarm.
 
 MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -77,7 +77,7 @@ stop_rec() {
 }
 bench_stop() {
     # The bridge first: its frames stop and INAV goes back to the radio. The
-    # player last: without it the bridge would send throttle 1500.
+    # player last: without it the bridge sends throttle 1000.
     stop_bridge
     mark "sing stop"
     in_dev "pkill -INT -f '[s]ing.py $MODE'" || true
@@ -98,7 +98,7 @@ start_bag
 mark "sing start (idle)"
 in_dev_bg "exec python3 $TMP/sing.py $SING_ARGS >> $TMP/sing.log 2>&1"
 sleep 3   # sing.py is publishing idle before the bridge starts
-start_bridge true
+start_bridge true raw_throttle   # props off: no NAV ALTHOLD
 sleep 4
 wait_link "connected (expect armed False, throttle 1000)"
 

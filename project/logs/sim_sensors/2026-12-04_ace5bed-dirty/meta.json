@@ -1,0 +1,16 @@
+{
+  "kind": "sim_sensors",
+  "name": null,
+  "date": "2026-12-04T14:18:53+00:00",
+  "host": "seame-5",
+  "commit": "ace5bed1ac4acb7db08cbdb95abef55d6fa326eb",
+  "commit_short": "ace5bed",
+  "commit_subject": "In sim, drone now sees table top heights",
+  "branch": "sim_rangefinder",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/config/sim_test_limits.yaml",
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py",
+    "project/ros2/src/drone_bringup/test/test_sim_test_limits.py"
+  ],
+  "uncommitted_other": []
+}

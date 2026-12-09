@@ -1,0 +1,21 @@
+[INFO] [1796744754.649180421] [yolo_detector]: Loaded /home/dev/ros2_ws/models/yolo11n.onnx: 80 classes, providers ['AzureExecutionProvider', 'CPUExecutionProvider']
+[INFO] [1796744771.494995857] [yolo_detector]: 0 objects, inference 88.6 ms, frame age 241512.1 ms
+[INFO] [1796744773.551533709] [yolo_detector]: 1 objects, inference 74.0 ms, frame age 241494.8 ms
+[INFO] [1796744775.692939505] [yolo_detector]: 4 objects, inference 130.9 ms, frame age 241556.8 ms
+[INFO] [1796744777.721888526] [yolo_detector]: 5 objects, inference 73.1 ms, frame age 241501.3 ms
+[INFO] [1796744779.732792205] [yolo_detector]: 0 objects, inference 146.1 ms, frame age 241560.1 ms
+[INFO] [1796744781.850133663] [yolo_detector]: 2 objects, inference 75.4 ms, frame age 241487.4 ms
+[INFO] [1796744783.912760060] [yolo_detector]: 4 objects, inference 73.4 ms, frame age 241488.6 ms
+[INFO] [1796744785.961372125] [yolo_detector]: 4 objects, inference 78.4 ms, frame age 241543.6 ms
+[INFO] [1796744788.080251985] [yolo_detector]: 3 objects, inference 121.8 ms, frame age 241596.2 ms
+[INFO] [1796744790.150847418] [yolo_detector]: 7 objects, inference 93.2 ms, frame age 241573.4 ms
+[INFO] [1796744792.233821630] [yolo_detector]: 5 objects, inference 82.6 ms, frame age 241495.3 ms
+[INFO] [1796744794.324151167] [yolo_detector]: 5 objects, inference 75.5 ms, frame age 241488.8 ms
+[INFO] [1796744796.414010172] [yolo_detector]: 0 objects, inference 100.1 ms, frame age 241512.7 ms
+[INFO] [1796744798.480125847] [yolo_detector]: 1 objects, inference 85.4 ms, frame age 241580.4 ms
+[INFO] [1796744800.589714925] [yolo_detector]: 4 objects, inference 78.1 ms, frame age 241491.1 ms
+[INFO] [1796744802.620674663] [yolo_detector]: 2 objects, inference 78.4 ms, frame age 241519.6 ms
+[INFO] [1796744804.651839416] [yolo_detector]: 3 objects, inference 97.0 ms, frame age 241580.5 ms
+[INFO] [1796744806.708947256] [yolo_detector]: 6 objects, inference 87.6 ms, frame age 241503.4 ms
+[INFO] [1796744808.761426068] [yolo_detector]: 1 objects, inference 74.4 ms, frame age 241485.7 ms
+[INFO] [1796744810.767830466] [yolo_detector]: 2 objects, inference 79.0 ms, frame age 241491.0 ms

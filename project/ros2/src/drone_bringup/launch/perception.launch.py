@@ -15,7 +15,7 @@ def generate_launch_description():
         DeclareLaunchArgument('detector', default_value='aruco'),      # aruco or yolo
         DeclareLaunchArgument('marker_size_m', default_value='0.10'),
         DeclareLaunchArgument('model_path',
-                              default_value='/home/dev/ros2_ws/models/yolov8n.onnx'),
+                              default_value='/home/dev/ros2_ws/models/yolo11n.onnx'),
         DeclareLaunchArgument('camera_info_url',
                               default_value='file:///home/dev/ros2_ws/config/camera/ratel2.yaml'),
 

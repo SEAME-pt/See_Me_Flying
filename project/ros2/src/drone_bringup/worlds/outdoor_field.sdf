@@ -643,13 +643,19 @@
            X3 (links, joints, rotors and plugins untouched), but looks like our
            drone: its own meshes are removed and models/fpv_drone's mesh is put
            on its body (pose explained in models/fpv_drone/model.sdf).
-           FPV camera, for sim.launch.py camera:=fpv: where the mesh has its lens
-           (13 cm ahead of the body centre, 1.5 cm above), tilted 20 deg up
-           (negative pitch = up), 120 deg wide. Not nearer the centre: the camera
-           would be inside the mesh, and the depth camera sees the mesh's inside
-           (it ignores visibility masks). On the real drone it was measured at 7 cm
-           (2026-12-07): the mesh may be bigger than the drone. Keep fpv_depth and
-           sweep.yaml at the same place (test_worlds.py). -->
+           FPV camera, for sim.launch.py camera:=fpv: where the mesh has its
+           lens, tilted 20 deg up (negative pitch = up), 120 deg wide. -->
+      <!-- The rotors' speeds for fc_telemetry (fc/motors in the sim). The velocity
+           controller hands the motors their speeds inside Gazebo, not on a topic. -->
+      <plugin
+        filename="gz-sim-joint-state-publisher-system"
+        name="gz::sim::systems::JointStatePublisher">
+        <topic>/X3/rotor_states</topic>
+        <joint_name>X3/rotor_0_joint</joint_name>
+        <joint_name>X3/rotor_1_joint</joint_name>
+        <joint_name>X3/rotor_2_joint</joint_name>
+        <joint_name>X3/rotor_3_joint</joint_name>
+      </plugin>
       <experimental:params>
         <visual element_id="X3/base_link::X3/base_link_inertia_visual" action="remove"/>
         <visual element_id="X3/rotor_0::X3/rotor_0_visual" action="remove"/>

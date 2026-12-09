@@ -6,22 +6,19 @@
       <collision name="collision">
         <geometry>
           <mesh>
-            <uri>meshes/room.stl</uri>
+            <uri>meshes/room.glb</uri>
             <scale>1 1 1</scale>
           </mesh>
         </geometry>
       </collision>
+      <!-- No <material> here: colours and textures come from inside room.glb -->
       <visual name="visual">
         <geometry>
           <mesh>
-            <uri>meshes/room.stl</uri>
+            <uri>meshes/room.glb</uri>
             <scale>1 1 1</scale>
           </mesh>
         </geometry>
-        <material>
-          <ambient>0.8 0.8 0.78 1</ambient>
-          <diffuse>0.8 0.8 0.78 1</diffuse>
-        </material>
       </visual>
     </link>
   </model>

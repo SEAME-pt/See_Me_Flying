@@ -8,6 +8,7 @@
 #include "inav_sticks.hpp"
 
 using inav::StickConfig;
+using inav::gate_throttle;
 using inav::VelocitySetpoint;
 using inav::sticks_from_setpoint;
 
@@ -117,4 +118,13 @@ TEST(Sticks, RefusesABadConfig)
     EXPECT_THROW(sticks_from_setpoint({}, z), std::invalid_argument) << b;
     EXPECT_THROW(sticks_from_setpoint({}, yaw), std::invalid_argument) << b;
   }
+}
+
+// Without NAV ALTHOLD only the throttle drops to idle; with it nothing changes.
+TEST(Sticks, ThrottleGate)
+{
+  const auto up_left = sticks_from_setpoint(sp(0.25, 0.25, 0.15, 0.5));
+  expect_sticks(gate_throttle(up_left, true), 1250, 1750, 1250, 1750);
+  expect_sticks(gate_throttle(up_left, false), 1250, 1750, 1250, 1000);
+  expect_sticks(gate_throttle(msp::Sticks{}, false), 1500, 1500, 1500, 1000);   // centred
 }

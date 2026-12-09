@@ -14,3 +14,4 @@ sensors:
   creep_3cm: [0.15, 0.45]   # the same at 3 cm/s (measured 31-37 %)
   table_missed: [0.80, 1.00]  # share flown without flow that the estimate misses (measured 95 %)
   table_overshoot: 2.0        # m, max distance flown past the Goto after the table (measured 1.41)
+  table_climb_extra: 0.2      # m, how far it climbs past the table top's height (measured 0.07)

@@ -1,0 +1,20 @@
+{
+  "kind": "tests",
+  "name": null,
+  "date": "2026-12-08T16:51:49+00:00",
+  "host": "albertoPC",
+  "commit": "036f407c4929e8d1cdc48e1842d0b21ba6694476",
+  "commit_short": "036f407",
+  "commit_subject": "Merge pull request #300 from SEAME-pt/sim_link",
+  "branch": "feature/yolo11n",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/launch/perception.launch.py"
+  ],
+  "uncommitted_other": [
+    "docs/Computer_Vision_Ratel2.md",
+    "docs/YOLO_Model_Comparison.md",
+    "project/ros2/logs_yolo11n_replay.txt",
+    "project/ros2/logs_yolov8n_replay.txt",
+    "project/ros2/tools/compare_models.py"
+  ]
+}

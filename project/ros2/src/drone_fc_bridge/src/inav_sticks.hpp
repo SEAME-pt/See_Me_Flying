@@ -40,6 +40,11 @@ struct StickConfig
 // finite number. A setpoint with a NaN or inf anywhere gives centred sticks:
 // one bad axis means the rest can't be trusted either.
 msp::Sticks sticks_from_setpoint(const VelocitySetpoint & sp, const StickConfig & cfg = {});
+
+// Throttle at idle (RC_MIN_US) unless INAV holds height. In NAV ALTHOLD the
+// throttle stick is a climb rate (centred: hold); without it, it is raw
+// throttle and centred is about half power. Roll, pitch and yaw are kept.
+msp::Sticks gate_throttle(msp::Sticks s, bool althold_active);
 }  // namespace inav
 
 #endif  // INAV_STICKS_HPP_

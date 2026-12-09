@@ -1,0 +1,9 @@
+# Lichtblick's web server (make dashboard): the image's own `caddy file-server`,
+# plus no-cache on the page. The layout is written into the page, so a browser
+# that cached it would keep showing the old layout after a change.
+:8080 {
+	root * /src
+	@page path / /index.html
+	header @page Cache-Control no-cache
+	file_server
+}

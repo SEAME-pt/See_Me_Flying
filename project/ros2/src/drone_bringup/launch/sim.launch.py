@@ -23,6 +23,7 @@ TO_WATCHDOG = [('setpoint_velocity', '/fc/setpoint_velocity')]
 PACKAGES = ['ros_gz_sim', 'ros_gz_bridge', 'drone_fc_bridge', 'drone_safety', 'drone_mission',
             'drone_monitoring', 'joy', 'drone_sim', 'drone_teleop']
 REAL_PACKAGES = ['drone_fc_bridge', 'drone_safety', 'drone_mission', 'drone_monitoring']
+DASHBOARD_PACKAGES = ['foxglove_bridge', 'drone_dashboard', 'image_transport']   # foxglove:=true
 
 # part:=drone and part:=station split the sim over two machines on ROS_DOMAIN_ID 6.
 # drone (the laptop) plays the drone: Gazebo, the simulated sensors, fc_bridge and the
@@ -70,18 +71,13 @@ def gz_servers_in_my_partition():
     return pids
 
 
-def needed_packages(sim, part):
-    """Return the packages a launch with these arguments starts programs from."""
-    if not sim:
-        return REAL_PACKAGES
-    return {'all': PACKAGES, 'drone': DRONE_PACKAGES, 'station': STATION_PACKAGES}[part]
-
-
-def check_before_starting(sim, part):
+def check_before_starting(sim, foxglove):
     # Both run before any process starts. A missing package found later, mid-launch,
     # used to leave the already-started Gazebo orphaned; a second launch then ran
     # two sims in one partition and fc_bridge read both drones in turn (flicker).
-    for package in needed_packages(sim, part):
+    # The dashboard's only when asked for: an image built before foxglove_bridge
+    # was added still launches.
+    for package in (PACKAGES if sim else REAL_PACKAGES) + DASHBOARD_PACKAGES * foxglove:
         try:
             get_package_share_directory(package)
         except LookupError:
@@ -98,19 +94,24 @@ def setup(context):
     def arg(name):
         return LaunchConfiguration(name).perform(context)
     sim = arg('backend') == 'sim'
+    msp = arg('msp')
+    if msp and (sim or msp.count(':') != 1 or not msp.split(':')[1].isdigit()):
+        raise RuntimeError(f'msp:={msp}: give host:port (e.g. 127.0.0.1:5760), '
+                           'with backend:=inav only')
     radio = arg('radio') == 'true'
     source = arg('source')
-    part = arg('part')
-    if part != 'all' and not sim:
-        raise RuntimeError('part:=drone and part:=station split the sim over two machines; '
-                           'with backend:=inav everything runs on the ground station')
-    check_before_starting(sim, part)
-    drone = part in ('all', 'drone')       # plays the drone (sim) or talks to it (inav)
-    station = part in ('all', 'station')   # what the ground station runs
+    foxglove = arg('foxglove') == 'true'
+    check_before_starting(sim, foxglove)
 
     config = os.path.join(get_package_share_directory('drone_bringup'), 'config')
     params = os.path.join(config, 'sim.yaml')
     clock = {'use_sim_time': sim}
+    # link:=true (sim only): what is on the drone publishes on sim/onboard/*, and
+    # link_model passes it on to fc/* at the real link's rate and delay, and the
+    # commands to Gazebo the same way (drone_sim/link.py).
+    link = sim and arg('link') == 'true'
+    onboard = [(f'fc/{name}', f'sim/onboard/{name}') for name in (
+        'odom', 'attitude', 'range', 'optical_flow', 'motors', 'battery', 'rc')]
     # Like the real drone, only the radio arms. Without it (radio:=false, sim only),
     # fc_bridge starts armed and the mission arms on Takeoff and disarms after a Land.
     radio_arms = radio or not sim
@@ -161,59 +162,88 @@ def setup(context):
         actions.append(Node(
             package='drone_sim', executable='flow_model',
             parameters=[params, clock, {'surfaces_file': surfaces}], output='screen',
+            remappings=onboard if link else [],
+        ))
+        # What INAV sends and Gazebo has no part for: fc/motors from the rotor
+        # speeds, fc/battery from a battery model, fc/rc from the radio (drone_sim).
+        actions.append(Node(
+            package='drone_sim', executable='fc_telemetry',
+            parameters=[params, clock], output='screen',
+            remappings=onboard if link else [],
         ))
         # Estimator v1: fc/odom from flow, range and attitude (drone_sim).
         actions.append(Node(
             package='drone_sim', executable='estimator',
             parameters=[params, clock], output='screen',
+            remappings=onboard if link else [],
+        ))
+        # paths:=true: path_viz draws where the drone was told to go, thinks it is and
+        # really is (viz/path/* for RViz, and lines in the Gazebo window unless headless).
+        # Off by default: redrawing the lines costs CPU on slower machines.
+        if arg('paths') == 'true':
+            actions.append(Node(
+                package='drone_sim', executable='path_viz', output='screen',
+                parameters=[params, clock, {'gazebo': arg('headless') != 'true'}],
+            ))
+        if link:
+            actions.append(Node(
+                package='drone_sim', executable='link_model',
+                parameters=[params, clock], output='screen',
+            ))
+
+    bridge = {'backend': arg('backend'), 'armed_at_start': not radio_arms}
+    if link:
+        bridge['gz_twist_topic'] = '/sim/onboard/command'   # link_model passes it on
+    actions.append(Node(
+        package='drone_fc_bridge', executable='fc_bridge', output='screen',
+        parameters=[params, clock, bridge]
+        # msp:=host:port, e.g. fake_fc.py (make fake-drone); else the drone's ESP.
+        + ([{'msp_host': msp.split(':')[0], 'msp_port': int(msp.split(':')[1])}] if msp else []),
+        remappings=onboard if link else [],
+    ))
+    # Watches the setpoint stream into fc_bridge: warns when it stops for timeout_s
+    # and when it comes back. Mandatory; only logs (fc_bridge's timeout sends zero).
+    actions.append(Node(
+        package='drone_fc_bridge', executable='watchdog', output='screen',
+        remappings=TO_WATCHDOG, parameters=[params, clock],
+    ))
+    # The only publisher of /fc/setpoint_velocity: radio > manual > mission.
+    actions.append(Node(
+        package='drone_safety', executable='safety_manager',
+        parameters=[params, clock], output='screen',
+    ))
+    # Prometheus metrics on localhost:9105 for the Grafana dashboard (make monitor).
+    # Only listens; if it fails, the rest flies on.
+    actions.append(Node(
+        package='drone_monitoring', executable='metrics_exporter',
+        parameters=[params, clock], output='screen',
+    ))
+
+    # foxglove:=true: the Foxglove dashboard (ws://<this machine>:8765), read-only:
+    # sim.yaml gives viewers no publishing, services or parameters, so fc_bridge's
+    # inputs stay with safety_manager. No login: private networks only.
+    if foxglove:
+        actions.append(Node(
+            package='foxglove_bridge', executable='foxglove_bridge',
+            parameters=[params, clock], output='screen',
+        ))
+        # What the dashboard shows: labels with NO DATA when stale, battery
+        # percent, the drone with its motor bars. Only listens.
+        actions.append(Node(
+            package='drone_dashboard', executable='dashboard',
+            parameters=[params, clock], output='screen',
+        ))
+        # The FPV video as JPEG on one topic for both backends, so the layout
+        # needs no change: Gazebo's camera, or the receiver (perception.launch.py).
+        actions.append(Node(
+            package='image_transport', executable='republish', name='fpv_republish',
+            parameters=[params, clock, {'in_transport': 'raw', 'out_transport': 'compressed'}],
+            # The transport's own topic: remapping 'out' does not carry over to it.
+            remappings=[('in', '/camera/image' if sim else '/image_raw'),
+                        ('out/compressed', '/dashboard/fpv/compressed')],
+            output='screen',
         ))
 
-    if drone:
-        # Split, the station's mission must see the same radio:=: it decides
-        # whether the mission arms (radio_arms), and fc_bridge whether it starts armed.
-        actions.append(Node(
-            package='drone_fc_bridge', executable='fc_bridge', output='screen',
-            parameters=[params, clock, {'backend': arg('backend'),
-                                        'armed_at_start': not radio_arms}],
-        ))
-    if part == 'drone':
-        # The camera to the station: JPEG instead of 28 MB/s raw (see LINK_IMAGE).
-        actions.append(Node(
-            package='image_transport', executable='republish', name='camera_link_send',
-            output='screen', parameters=[params, clock, {
-                'in_transport': 'raw', 'out_transport': 'compressed'}],
-            remappings=[('in', '/camera/image'), ('out/compressed', LINK_IMAGE)],
-        ))
-    if part == 'station':
-        # ...and back to a raw image on the station, stamps unchanged.
-        actions.append(Node(
-            package='image_transport', executable='republish', name='camera_link_receive',
-            output='screen', parameters=[params, clock, {
-                'in_transport': 'compressed', 'out_transport': 'raw'}],
-            remappings=[('in/compressed', LINK_IMAGE), ('out', STATION_IMAGE)],
-        ))
-    if station:
-        actions += station_nodes(source, arg('demo') == 'true', radio_arms, params, clock)
-    if drone:
-        actions += radio_nodes(sim and radio, params, clock)
-    return actions
-
-
-def station_nodes(source, demo, radio_arms, params, clock):
-    """Return what the ground station runs: safety, watchdog, metrics and the mission."""
-    nodes = [
-        # Watches the setpoint stream into fc_bridge: warns when it stops for timeout_s
-        # and when it comes back. Mandatory; only logs (fc_bridge's timeout sends zero).
-        Node(package='drone_fc_bridge', executable='watchdog', output='screen',
-             remappings=TO_WATCHDOG, parameters=[params, clock]),
-        # The only publisher of /fc/setpoint_velocity: radio > manual > mission.
-        Node(package='drone_safety', executable='safety_manager',
-             parameters=[params, clock], output='screen'),
-        # Prometheus metrics on localhost:9105 for the Grafana dashboard (make monitor).
-        # Only listens; if it fails, the rest flies on.
-        Node(package='drone_monitoring', executable='metrics_exporter',
-             parameters=[params, clock], output='screen'),
-    ]
     # demo:=true runs a scripted flight for the source; without it nothing flies
     # until someone sends a goal or takes the sticks.
     if source == 'mission':
@@ -228,23 +258,20 @@ def station_nodes(source, demo, radio_arms, params, clock):
                               parameters=[params, clock], output='screen'))
     return nodes
 
+    if sim and radio:
+        # The RadioMaster Pocket over USB, playing the part INAV plays on the real
+        # drone: arm switch arms, takeover switch overrides any source. Not plugged
+        # in: joy_node waits quietly and picks it up when it appears. On the real
+        # drone the radio talks ELRS to INAV, so neither node runs with backend:=inav.
+        actions.append(Node(
+            package='joy', executable='joy_node', parameters=[params], output='screen',
+        ))
 
-def radio_nodes(wanted, params, clock):
-    """
-    Return the RadioMaster Pocket over USB, playing the part INAV plays on the real drone.
-
-    Arm switch arms, takeover switch overrides any source. Not plugged in: joy_node
-    waits quietly and picks it up when it appears. On the real drone the radio talks
-    ELRS to INAV, so neither node runs with backend:=inav; split, they run with the
-    drone (the laptop the radio is plugged into).
-    """
-    if not wanted:
-        return []
-    return [
-        Node(package='joy', executable='joy_node', parameters=[params], output='screen'),
-        Node(package='drone_teleop', executable='radio_teleop',
-             remappings=TO_RADIO, parameters=[params, clock], output='screen'),
-    ]
+        actions.append(Node(
+            package='drone_teleop', executable='radio_teleop',
+            remappings=TO_RADIO, parameters=[params, clock], output='screen',
+        ))
+    return actions
 
 
 def generate_launch_description():
@@ -269,14 +296,24 @@ def generate_launch_description():
                               description="Sim only: the Gazebo window's main view. free: "
                                           "Gazebo's own, follow: behind the drone, fpv: "
                                           "the drone's front camera (our worlds only)"),
+        DeclareLaunchArgument('foxglove', default_value='false', choices=['true', 'false'],
+                              description='true: the Foxglove dashboard on port 8765, '
+                                          'read-only and without login (private networks '
+                                          'only)'),
+        DeclareLaunchArgument('msp', default_value='',
+                              description='backend:=inav only: host:port of the flight '
+                                          "controller's MSP, e.g. 127.0.0.1:5760 for "
+                                          "fake_fc.py. Empty: the drone's ESP"),
         DeclareLaunchArgument('headless', default_value='false', choices=['true', 'false'],
                               description='Sim only. true: Gazebo without its window '
-                                          '(server only), for CI and the nightly tests'),
-        DeclareLaunchArgument('part', default_value='all', choices=['all', 'drone', 'station'],
-                              description='Sim only. all: one machine. Split over two: '
-                                          'drone (laptop: Gazebo, sensors, fc_bridge, radio) '
-                                          'and station (ground station: safety, mission); '
-                                          'give both the same radio:='),
+                              '(server only), for CI and the nightly tests'),
+        DeclareLaunchArgument('paths', default_value='false', choices=['true', 'false'],
+                              description='Sim only. true: path_viz draws the planned, '
+                              'estimated and true paths (Gazebo window, RViz)'),
+        DeclareLaunchArgument('link', default_value='true', choices=['true', 'false'],
+                              description="Sim only. true: the real Wi-Fi link's rate and "
+                              'delay between the drone and ROS (link_model). '
+                              'false: everything at 50 Hz, instantly'),
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),
