@@ -69,4 +69,3 @@ def test_run_against_the_fake_fc_is_kept_and_summarised(fake_fc, tmp_path, monke
     assert row['surface'] == 'carpet' and row['note'] == 'pytest, fake FC'
     assert m.summary(str(history)) == 0
     assert 'carpet' in capsys.readouterr().out
-    
