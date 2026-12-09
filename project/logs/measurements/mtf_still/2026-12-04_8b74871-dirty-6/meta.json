@@ -1,0 +1,34 @@
+{
+  "kind": "measurements",
+  "name": "mtf_still",
+  "date": "2026-12-04T17:14:25+00:00",
+  "host": "seame-5",
+  "commit": "8b748710c7dfa76835c3a443f36bd54eb7607c7b",
+  "commit_short": "8b74871",
+  "commit_subject": "Merge pull request #305 from SEAME-pt/sim_rangefinder",
+  "branch": "bench_mtf",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/config/sim.yaml",
+    "project/telemetry/mtf_still.py",
+    "project/telemetry/tests/test_mtf_still.py"
+  ],
+  "uncommitted_other": [
+    "Makefile"
+  ],
+  "note": "tall table edge, weighted (height tape-measured after the run)",
+  "tool": "project/telemetry/mtf_still.py",
+  "args": [
+    "--height-cm",
+    "135",
+    "--surface",
+    "carpet",
+    "--seconds",
+    "60",
+    "--note",
+    "tall table edge, weighted"
+  ],
+  "machine": "seame-5",
+  "link": "tcp://192.168.4.1:23",
+  "height_cm": 110.0,
+  "surface": "carpet"
+}

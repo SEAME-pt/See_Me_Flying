@@ -1,0 +1,20 @@
+{
+  "host": "tcp://192.168.4.1:23",
+  "result": "PASS",
+  "fails": 0,
+  "notes": 2,
+  "duration_s": 64.6,
+  "rate_hz": 15.5,
+  "sent": 1000,
+  "answered": 1000,
+  "lost": 0,
+  "lost_pct": 0.0,
+  "late": 0,
+  "corrupted": 0,
+  "min_ms": 3.42,
+  "median_ms": 10.53,
+  "p90_ms": 24.6,
+  "p99_ms": 45.54,
+  "max_ms": 665.3,
+  "jitter_ms": 21.96
+}

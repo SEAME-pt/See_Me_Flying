@@ -1,0 +1,21 @@
+{
+  "kind": "measurements",
+  "name": "msp_bench",
+  "date": "2026-12-04T16:18:01+00:00",
+  "host": "seame-5",
+  "commit": "c72d073e11f06c76c119c1284c6edea0d0048a9c",
+  "commit_short": "c72d073",
+  "commit_subject": "Drone now slowly ascends over tables in the sim, limits + tests",
+  "branch": "sim_rangefinder",
+  "uncommitted_code": [],
+  "uncommitted_other": [],
+  "note": "MTF-02P fitted, new ESP (D1 Mini), bench, props off",
+  "tool": "project/telemetry/msp_bench.py",
+  "args": [
+    "--logbook",
+    "MTF-02P fitted, new ESP (D1 Mini), bench, props off"
+  ],
+  "machine": "seame-5",
+  "link": "tcp://192.168.4.1:23",
+  "bench_run_id": "00b63bf4"
+}

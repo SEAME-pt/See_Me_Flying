@@ -110,6 +110,14 @@ wifi-rtt: ## Wi-Fi round trip to the FC: make wifi-rtt NOTE="where, ESP mode" [A
 	$(BENCH) --logbook "$(NOTE)" --logbook-name wifi_rtt --skip sensors,load \
 		--rtt-commands API_VERSION --rtt-count 200 --rtt-interval 0.05 --timeout 2 $(ARGS)
 
+bench-mtf: ## MTF-02P at rest, PROPS OFF: make bench-mtf HEIGHT=100 SURFACE=carpet [SECONDS=60] [NOTE=...] [ARGS=...]
+	@test -n "$(HEIGHT)" && test -n "$(SURFACE)" || { echo 'Give the measured height (cm, sensor to surface) and the surface: make bench-mtf HEIGHT=100 SURFACE=carpet'; exit 2; }
+	python3 project/telemetry/mtf_still.py --height-cm "$(HEIGHT)" --surface "$(SURFACE)" \
+		--seconds "$(or $(SECONDS),60)" --note "$(NOTE)" $(ARGS)
+
+bench-mtf-summary: ## Every kept MTF-02P rest run, grouped by surface and height
+	python3 project/telemetry/mtf_still.py --summary
+
 capture: ## Record MSP replies for the tests: make capture STATE=flat_still [ARGS="--serial /dev/ttyUSB0"]
 	@test -n "$(STATE)" || { echo 'Say the drone state: make capture STATE=flat_still (or tilted, radio_off, flow_moving)'; exit 2; }
 	$(BENCH) --capture "$(STATE)" $(ARGS)
@@ -129,5 +137,5 @@ motor-music: up ## PROPS OFF: make motor-music MODE=calibrate | MODE=play SONG=f
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
 	sim-keyboard sim-joy sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
-	bench wifi-rtt capture \
+	bench wifi-rtt capture bench-mtf bench-mtf-summary \
 	bench-rc bench-armed motor-music
