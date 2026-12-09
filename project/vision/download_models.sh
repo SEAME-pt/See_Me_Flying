@@ -18,7 +18,7 @@ fetch() {   # fetch <url> <file>
   mv "$2.part" "$2"
 }
 
-# 1) Face models (enroll, recognize)
+# 1) Face models (enroll, follow)
 # YuNet: face detector (box + 5 landmarks), ~230 KB
 fetch "$ZOO/face_detection_yunet/face_detection_yunet_2023mar.onnx" \
       models/face_detection_yunet_2023mar.onnx
@@ -26,13 +26,7 @@ fetch "$ZOO/face_detection_yunet/face_detection_yunet_2023mar.onnx" \
 fetch "$ZOO/face_recognition_sface/face_recognition_sface_2021dec.onnx" \
       models/face_recognition_sface_2021dec.onnx
 
-# Haar cascade for face_detection: only when OpenCV's own copy (opencv-data) is missing
-if [ ! -f /usr/share/opencv4/haarcascades/haarcascade_frontalface_default.xml ]; then
-  fetch https://raw.githubusercontent.com/opencv/opencv/4.x/data/haarcascades/haarcascade_frontalface_default.xml \
-        models/haarcascade_frontalface_default.xml
-fi
-
-# 2) ONNX Runtime C++ for yolo_detect, from Microsoft's official NuGet package.
+# 2) ONNX Runtime C++ for yolo_detect and follow, from Microsoft's official NuGet package.
 # The package (~105 MB) holds every platform; only the headers and the Linux x64
 # library (~20 MB) are kept. Same version as the Python onnxruntime in project/Dockerfile.
 ORT_VERSION=${ORT_VERSION:-1.20.1}
@@ -50,15 +44,25 @@ if [ ! -f third_party/onnxruntime/include/onnxruntime_cxx_api.h ]; then
   rm -rf "$tmp"
 fi
 
-# 3) YOLO11 nano exported to ONNX (yolo_detect). Ultralytics publishes only the .pt
-# weights, so the export needs its Python package (see README.md, "YOLO model").
+# 3) YOLO11 nano exported to ONNX. Ultralytics publishes only the .pt weights, so the
+# export needs its Python package (see README.md, "YOLO model").
+#   models/yolo11n.onnx      640x640: yolo_detect's default, finds small/far people best
+#   models/yolo11n_320.onnx  320x320: follow's default, ~3.6x faster (16 vs 58 ms here)
 YOLO=${YOLO:-$HOME/venvs/yolo/bin/yolo}
-if [ ! -f models/yolo11n.onnx ]; then
+for SIZE in 640 320; do
+  OUT=models/yolo11n.onnx
+  [ "$SIZE" = 320 ] && OUT=models/yolo11n_320.onnx
+  [ -f "$OUT" ] && { echo "already there: $OUT"; continue; }
   if [ -x "$YOLO" ]; then
-    (cd models && "$YOLO" export model=yolo11n.pt format=onnx opset=12 imgsz=640 simplify=True && rm -f yolo11n.pt)
+    # Exported in a scratch folder: the export always writes yolo11n.onnx, which would
+    # overwrite the other size in models/
+    tmp=$(mktemp -d)
+    (cd "$tmp" && "$YOLO" export model=yolo11n.pt format=onnx opset=12 imgsz=$SIZE simplify=True)
+    mv "$tmp/yolo11n.onnx" "$OUT"
+    rm -rf "$tmp"
   else
-    echo "No $YOLO: models/yolo11n.onnx not made. Set up the venv (README.md, \"YOLO model\") and run this again."
+    echo "No $YOLO: $OUT not made. Set up the venv (README.md, \"YOLO model\") and run this again."
   fi
-fi
+done
 
 ls -lh models/

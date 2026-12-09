@@ -1,8 +1,7 @@
 # Executables: every machine builds its own (make)
-face_detection
 enroll
-recognize
 yolo_detect
+follow
 
 # Downloaded by ./download_models.sh: models (~50 MB) and ONNX Runtime
 models/
