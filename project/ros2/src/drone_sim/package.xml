@@ -6,7 +6,8 @@
   <description>Simulation-only nodes for the Gazebo sim: flow_model publishes
     fc/optical_flow from ground truth, estimator makes fc/odom from flow, range
     and attitude, flow_check compares them with ground truth, path_viz draws the
-    estimated and true paths for RViz..</description>
+    estimated and true paths for RViz, link_model gives the sim the Wi-Fi link's
+    rate and delay.</description>
   <maintainer email="david.roque@seame.pt">David Roque</maintainer>
   <license>Apache-2.0</license>
 
@@ -19,6 +20,7 @@
   <depend>cv_bridge</depend>
   <exec_depend>python3-opencv</exec_depend>
   <depend>tf2_ros_py</depend>
+  <depend>rcl_interfaces</depend>
 
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_mypy</test_depend>

@@ -78,6 +78,12 @@ make motor-music MODE=calibrate          # the motors play a song
 make motor-music MODE=play SONG=path/song.rtttl
 ```
 
+**Props on, tethered**, NAV ALTHOLD taken off the SA switch first (Modes tab):
+
+```bash
+make thrust-ramp                         # raw throttle up in steps until it lifts off: the hover throttle
+```
+
 Results go to `project/logs/measurements/`.
 
 ## Other
