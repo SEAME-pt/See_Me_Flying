@@ -73,5 +73,5 @@ def test_a_negative_height_is_an_error():
 def test_the_room_tables_are_where_the_sensor_test_crosses():
     path = __file__.rsplit('/drone_sim/', 1)[0] + '/drone_bringup/worlds/room_world_surfaces.yaml'
     room = FloorMap.load(path)
-    assert room.height(1.0, 1.2) == pytest.approx(0.78)    # table group 4
-    assert room.height(-1.5, 2.7) == 0.0                   # the carpet lane
+    assert room.height(1.53, 0.66) == pytest.approx(0.76)  # the center large table
+    assert room.height(-1.5, 2.3) == 0.0                   # the carpet lane
