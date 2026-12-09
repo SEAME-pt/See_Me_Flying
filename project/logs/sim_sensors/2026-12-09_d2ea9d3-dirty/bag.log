@@ -1,0 +1,25 @@
+[WARN] [ros2bag]: Positional "topics" argument deprecated. Please use optional "--topics" argument instead.
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1796832525.670944180] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1796832525.670993630] [rosbag2_recorder]: Event publisher thread: Started
+[INFO] [1796832525.673296751] [rosbag2_recorder]: Starting recording to '/results/flight_bag'
+[INFO] [1796832525.674314082] [rosbag2_recorder]: Listening for topics...
+[INFO] [1796832525.674329702] [rosbag2_recorder]: Recording...
+[INFO] [1796832525.674351436] [rosbag2_recorder]: Topics discovery started.
+[INFO] [1796832526.043395403] [rosbag2_recorder]: Subscribed to topic '/cmd/manual'
+[INFO] [1796832526.147105189] [rosbag2_recorder]: Subscribed to topic '/fc/status'
+[INFO] [1796832526.350077844] [rosbag2_recorder]: Subscribed to topic '/sim/onboard/odom'
+[INFO] [1796832526.357464709] [rosbag2_recorder]: Subscribed to topic '/fc/odom'
+[INFO] [1796832526.358569555] [rosbag2_recorder]: Subscribed to topic '/fc/attitude'
+[INFO] [1796832526.360272979] [rosbag2_recorder]: Subscribed to topic '/fc/range'
+[INFO] [1796832526.362380063] [rosbag2_recorder]: Subscribed to topic '/fc/setpoint_velocity'
+[INFO] [1796832526.363023743] [rosbag2_recorder]: Subscribed to topic '/fc/optical_flow'
+[INFO] [1796832526.364238409] [rosbag2_recorder]: Subscribed to topic '/safety/active_source'
+[INFO] [1796832526.365828242] [rosbag2_recorder]: Subscribed to topic '/X3/gazebo/command/twist'
+[INFO] [1796832527.050432496] [rosbag2_recorder]: Subscribed to topic '/sim/ground_truth'
+[INFO] [1796832529.285883536] [rosbag2_recorder]: Subscribed to topic '/cmd/mission'
+[INFO] [1796832529.285981947] [rosbag2_recorder]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1796832529.286003150] [rosbag2_recorder]: Topics discovery stopped.
+[INFO] [1796832742.883976177] [rosbag2_recorder]: Pausing recording.
+[INFO] [1796832742.884119038] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1796832742.893511753] [rosbag2_recorder]: Recording stopped
+[INFO] [1796832742.896317484] [rosbag2_recorder]: Event publisher thread: Exited
