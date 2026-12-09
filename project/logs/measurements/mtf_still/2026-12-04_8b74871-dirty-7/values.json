@@ -1,0 +1,19 @@
+{
+  "height_cm": 16.0,
+  "surface": "table",
+  "seconds": 60.0,
+  "rf_readings": 2088,
+  "rf_valid_pct": 100.0,
+  "rf_new_readings": 139,
+  "rf_median_cm": 7.0,
+  "rf_noise_cm": 0.196,
+  "rf_noise_unc_pct": 6.0,
+  "rf_bias_cm": -9.0,
+  "flow_readings": 2088,
+  "flow_quality_median": 25.0,
+  "flow_x_std_dps": 0.796,
+  "flow_x_nonzero_pct": 0.5,
+  "flow_y_std_dps": 1.028,
+  "flow_y_nonzero_pct": 0.9,
+  "flow_noise_rad_s": 0.0179
+}

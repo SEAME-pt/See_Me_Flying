@@ -171,7 +171,7 @@ Done when a marker held in front of the camera gets an outline and an id in the 
 | `video_device` | `$CAMERA_DEVICE`, or `/dev/video2` if unset | The receiver's device |
 | `detector` | `aruco` | `aruco` or `yolo` |
 | `marker_size_m` | `0.10` | Passed to `aruco_detector` |
-| `model_path` | `/home/dev/ros2_ws/models/yolov8n.onnx` | Passed to `yolo_detector` |
+| `model_path` | `/home/dev/ros2_ws/models/yolo11n.onnx` | Passed to `yolo_detector` |
 | `camera_info_url` | `file:///home/dev/ros2_ws/config/camera/ratel2.yaml` | Calibration file |
 
 ```bash
@@ -209,10 +209,12 @@ If `pip install ultralytics` fails because the host's Python is too new for PyTo
 
 ```bash
 mkdir -p project/ros2/models && cd project/ros2/models
-yolo export model=yolov8n.pt format=onnx imgsz=640 opset=12
+yolo export model=yolo11n.pt format=onnx imgsz=640 opset=12
 ```
 
-This downloads `yolov8n.pt` and writes `yolov8n.onnx` next to it. The class names are stored inside the ONNX file, so the node finds them on its own.
+This downloads `yolo11n.pt` and writes `yolo11n.onnx` next to it. The class names are stored inside the ONNX file, so the node finds them on its own.
+
+The team uses YOLO11n rather than YOLOv8n: Ultralytics reports higher COCO accuracy (mAP50-95 39.5 against 37.3) with fewer parameters (2.6 M against 3.2 M) and less compute (6.5 against 8.7 GFLOPs). Its ONNX output has the same layout, so the node runs either. On our laptop CPU `yolov8n` turned out faster and `yolo11n` found more objects: [YOLO11n vs YOLOv8n on the Ratel 2](YOLO_Model_Comparison.md) has the measurements. The numbers in 8.4 were measured with `yolov8n`.
 
 **6.3 The node.** [`yolo_detector.py`](../project/ros2/src/drone_perception/drone_perception/yolo_detector.py) letterboxes each frame to the model's input size (resize keeping the aspect ratio, pad to a square), runs it through `onnxruntime` on every execution provider available, and applies non-maximum suppression (`cv2.dnn.NMSBoxes`) to the boxes. Parameters:
 
@@ -282,7 +284,7 @@ A random split puts near-identical frames on both sides and makes the scores loo
 **7.5 Train (host or Colab).**
 
 ```bash
-yolo detect train data=dataset/data.yaml model=yolov8n.pt epochs=100 imgsz=640 batch=16
+yolo detect train data=dataset/data.yaml model=yolo11n.pt epochs=100 imgsz=640 batch=16
 yolo detect val model=runs/detect/train/weights/best.pt data=dataset/data.yaml
 ```
 
@@ -360,6 +362,8 @@ Pretrained YOLO (`yolov8n.onnx`, 640, `CPUExecutionProvider`):
 | Detection rate | about 7 to 10 Hz, with the camera at 30 Hz |
 | Scores on objects in view | laptop 0.82 to 0.91, bottle 0.78 to 0.89, chair 0.60 to 0.79 |
 | Low-score detections | `dining table` and `refrigerator`, 0.40 to 0.66 |
+
+`yolov8n` and `yolo11n` on the same recorded frames, 8 December 2026: [YOLO11n vs YOLOv8n on the Ratel 2](YOLO_Model_Comparison.md).
 
 ## Troubleshooting
 

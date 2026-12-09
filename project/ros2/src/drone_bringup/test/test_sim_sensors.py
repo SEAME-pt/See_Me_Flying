@@ -52,14 +52,15 @@ SHARE = get_package_share_directory('drone_bringup')
 LINK = os.environ.get('SIM_LINK', 'true')
 PASS_SPEED = 0.3     # m/s, the 4 m pass
 STEADY = 0.03        # m/s: flow is judged only while the true speed is this close to it
-LANE_Y = 2.7         # m, room_world: a carpet lane from wall to wall, clear of every table
+LANE_Y = 2.3         # m, room_world: a carpet lane from the -x wall to x 3, between the
+#                      west north tables (y up to 1.85) and the north group (from 2.77)
 LANE_MARGIN = 0.2    # m, how far from the lane still counts as in it
-TABLE_X = 1.3        # m, room_world: the middle of table group 4 (x -0.26 to 2.78)
-TABLE_CROSS = 1.7    # m to the right, by the estimate: from the lane, across group 4
-#                      (y 1.97 to 0.45), and on to the carpet before group 5 (y -1.34).
-#                      The estimate freezes over the table, so the drone truly flies
-#                      about 1.4 m further and stops near y = -0.5, on carpet.
-TABLE_TOP = 0.78     # m, group 4's top above the floor (room_world_surfaces.yaml)
+TABLE_X = 1.53       # m, room_world: the middle of the centre large table (x 0.63 to 2.43)
+TABLE_CROSS = 1.7    # m to the right, by the estimate: from the lane, across that table
+#                      (y 1.26 to 0.06), and on to the carpet before the south group
+#                      (y -1.75). The estimate freezes over the table, so the drone truly
+#                      flies about 1.2 m further and stops near y = -0.6, on carpet.
+TABLE_TOP = 0.76     # m, that table's top above the floor (room_world_surfaces.yaml)
 with open(os.path.join(SHARE, 'config', 'sim_test_limits.yaml')) as f:
     LIMITS = yaml.safe_load(f)['sensors']
 

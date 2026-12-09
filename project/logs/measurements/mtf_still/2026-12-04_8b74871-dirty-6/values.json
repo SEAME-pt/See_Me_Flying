@@ -1,0 +1,19 @@
+{
+  "height_cm": 110.0,
+  "surface": "carpet",
+  "seconds": 60.0,
+  "rf_readings": 2315,
+  "rf_valid_pct": 100.0,
+  "rf_new_readings": 4,
+  "rf_median_cm": 107,
+  "rf_noise_cm": 0.295,
+  "rf_noise_unc_pct": 40.8,
+  "rf_bias_cm": -3.0,
+  "flow_readings": 2315,
+  "flow_quality_median": 35,
+  "flow_x_std_dps": 0.0,
+  "flow_x_nonzero_pct": 0.0,
+  "flow_y_std_dps": 0.0,
+  "flow_y_nonzero_pct": 0.0,
+  "flow_noise_below_rad_s": 0.0087
+}
