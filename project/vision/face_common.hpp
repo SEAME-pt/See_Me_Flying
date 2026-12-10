@@ -1,4 +1,4 @@
-// Shared by enroll and recognize: camera, models and gallery.
+// Shared by enroll and follow: camera, face models and gallery.
 #pragma once
 
 #include <opencv2/opencv.hpp>
@@ -24,7 +24,7 @@ struct Person
     std::vector<cv::Mat> features;
 };
 
-// Opens the camera like main.cpp does (V4L2 + MJPG), but at 640x480:
+// Opens the camera with V4L2 + MJPG at 640x480:
 // with more pixels the face is bigger and YuNet finds it from further away.
 inline bool open_camera(cv::VideoCapture& camera, int index = 0)
 {
@@ -47,9 +47,10 @@ inline bool load_models(cv::Ptr<cv::FaceDetectorYN>& detector,
 {
     try
     {
-        // score 0.9: only faces with 90% confidence
+        // score 0.8: faces with 80% confidence. 0.9 drops real faces in noisy or compressed
+        // images (the analog FPV feed); a false face does no harm, SFace names it Unknown.
         // nms 0.3: merges repeated boxes of the same face
-        detector = cv::FaceDetectorYN::create(YUNET_MODEL, "", cv::Size(640, 480), 0.9f, 0.3f);
+        detector = cv::FaceDetectorYN::create(YUNET_MODEL, "", cv::Size(640, 480), 0.8f, 0.3f);
         recognizer = cv::FaceRecognizerSF::create(SFACE_MODEL, "");
     }
     catch (const cv::Exception& e)
