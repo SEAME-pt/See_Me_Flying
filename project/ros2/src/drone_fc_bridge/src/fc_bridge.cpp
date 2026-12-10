@@ -9,15 +9,18 @@
 //         enable) exists here.
 //         Setpoints: with rc_override false (the default) they go nowhere.
 //         With it true, fc/setpoint_velocity -> clamp + timeout -> sticks
-//         (inav_sticks.*) -> MSP_SET_RAW_RC; stale or holding sends centred
+//         (inav_sticks.*) -> MSP_SET_RAW_RC; holding sends centred
 //         sticks. INAV uses them only while the radio's MSP RC OVERRIDE
 //         switch is on, and goes back to the radio about 1 s after they stop.
 //         No reply from INAV within telemetry_timeout_s also sends centred
 //         sticks: the setpoints were computed from state that is now too old.
-//         Throttle gate: the throttle stays at idle (1000) unless a fresh
-//         status says INAV is in NAV ALTHOLD, where centred throttle means
-//         hold height. Without it, centred is about half power. Props-off
-//         bench scripts that want raw throttle set throttle_without_althold.
+//         No setpoint within setpoint_timeout_s sends centred sticks with the
+//         throttle at 1000: in NAV ALTHOLD a descent, on the ground idle.
+//         Throttle gate: the throttle stays at idle (1000) unless a status at
+//         most althold_timeout_s old says INAV is in NAV ALTHOLD, where
+//         centred throttle means hold height. Without it, centred is about
+//         half power. Props-off bench scripts that want raw throttle set
+//         throttle_without_althold; holding then sends 1000 as well.
 //   Both: fc/arm, fc/hold (std_srvs/SetBool) and fc/status (drone_interfaces/FcStatus)
 //
 // Publishes every tick, not only on new setpoints: Gazebo's velocity
@@ -54,6 +57,7 @@
 #include "sensor_msgs/msg/battery_state.hpp"
 #include "sensor_msgs/msg/range.hpp"
 #include "std_msgs/msg/bool.hpp"
+#include "std_msgs/msg/float64.hpp"
 #include "std_srvs/srv/set_bool.hpp"
 
 using namespace std::chrono_literals;
@@ -194,6 +198,12 @@ public:
       sim_odom_sub_ = create_subscription<Odometry>(
         sim_odom_topic, rclcpp::SensorDataQoS(),
         [this](const Odometry & msg) {on_sim_odom(msg);});
+        // The top of whatever is under the drone (flow_model, from the world's
+        // surfaces file): the rangefinder measures down to it, not to the floor.
+        // Nothing published (a world without a surfaces file): the floor, 0.
+        surface_sub_ = create_subscription<std_msgs::msg::Float64>(
+          "sim/surface_height", 10,
+          [this](const std_msgs::msg::Float64 & msg) {surface_height_ = msg.data;});
     } else {
       inav::LinkConfig link;
       link.host = declare_parameter<std::string>("msp_host", link.host);
@@ -201,6 +211,9 @@ public:
       link.reply_timeout_s = declare_parameter<double>("msp_timeout_s", link.reply_timeout_s);
       // Older replies than this: hold (centred sticks) until INAV answers again.
       declare_parameter<double>("telemetry_timeout_s", 0.3);
+      // The throttle gate closes when no status said NAV ALTHOLD for this long
+      // (about when INAV itself drops MSP RC OVERRIDE without frames).
+      declare_parameter<double>("althold_timeout_s", 1.0);
       telemetry_stale_ = true;   // nothing received yet
       rc_override_ = declare_parameter<bool>("rc_override", false);
       // Props off only: send the throttle stick without NAV ALTHOLD (raw throttle).
@@ -307,7 +320,9 @@ private:
     if (fresh && stale_) {
       RCLCPP_INFO(get_logger(), "Setpoints received, following them");
     } else if (!fresh && !stale_) {
-      RCLCPP_WARN(get_logger(), "Setpoint timeout: holding (zero velocity)");
+      RCLCPP_WARN(get_logger(), rc_override_ ?
+        "Setpoint timeout: zero velocity, throttle 1000 (descend)" :
+        "Setpoint timeout: holding (zero velocity)");
     }
     if (stale_ != !fresh) {
       stale_ = !fresh;
@@ -318,7 +333,8 @@ private:
     if (telemetry_stale_ == telemetry_fresh) {
       telemetry_stale_ = !telemetry_fresh;
       if (telemetry_stale_) {
-        RCLCPP_WARN(get_logger(), "No reply from INAV for over %.2f s: holding (centred sticks)",
+        RCLCPP_WARN(get_logger(), "No reply from INAV for over %.2f s: not following setpoints "
+          "(centred sticks; throttle 1500 only while NAV ALTHOLD holds, else 1000)",
           param("telemetry_timeout_s"));
       } else {
         RCLCPP_INFO(get_logger(), "INAV is answering: setpoints can be followed");
@@ -331,16 +347,23 @@ private:
       cmd_pub_->publish(follow ? clamp(last_sp_) : Twist());
     }
     if (link_ && rc_override_) {
+      auto out = sticks(follow ? clamp(last_sp_) : Twist());
+      if (!fresh || (!follow && throttle_without_althold_)) {
+        // No setpoint from ROS: come down (in NAV ALTHOLD, a descent; on the
+        // ground, idle). Holding with raw throttle too: centred is half power.
+        out.throttle = msp::RC_MIN_US;
+      }
       const bool throttle_ok = throttle_without_althold_ || althold_fresh(link_->state());
-      const auto computed = sticks(follow ? clamp(last_sp_) : Twist());
-      link_->set_sticks(inav::gate_throttle(computed, throttle_ok));
+      link_->set_sticks(inav::gate_throttle(out, throttle_ok));
     }
   }
 
-  // INAV reports NAV ALTHOLD on, in a status younger than telemetry_timeout_s.
+  // INAV reports NAV ALTHOLD on in its last status, at most althold_timeout_s
+  // old. Longer than telemetry_timeout_s on purpose: a few late replies keep
+  // the gate as it was instead of flipping the throttle between hold and idle.
   bool althold_fresh(const inav::LinkState & s)
   {
-    return s.status.value && seconds_since(s.status.stamp) <= param("telemetry_timeout_s") &&
+    return s.status.value && seconds_since(s.status.stamp) <= param("althold_timeout_s") &&
            s.althold_active().value_or(false);
   }
 
@@ -432,7 +455,8 @@ private:
     attitude_pub_->publish(attitude);
 
     // Rangefinder pointing down the body z axis: reads longer when tilted.
-    // up_z is the world z component of the body z axis (1 when level).
+    // up_z is the world z component of the body z axis (1 when level). It sees
+    // the surface under the drone: the floor, or a table top surface_height_ up.
     Range range;
     range.header.stamp = sim.header.stamp;
     range.header.frame_id = "rangefinder";
@@ -444,7 +468,7 @@ private:
     range.max_range = param("range_max");
     const double up_z = 1.0 - 2.0 * (q.x * q.x + q.y * q.y);
     const double r = up_z > 0.0 ?
-      sim.pose.pose.position.z / up_z + noise(param("range_noise")) :
+      (sim.pose.pose.position.z - surface_height_) / up_z + noise(param("range_noise")) :
       std::numeric_limits<double>::infinity();   // upside down: no ground
     if (r > range.max_range) {
       range.range = std::numeric_limits<float>::infinity();    // REP 117: nothing in range
@@ -680,6 +704,7 @@ private:
   rclcpp::Publisher<QuaternionStamped>::SharedPtr attitude_pub_;
   rclcpp::Publisher<Range>::SharedPtr range_pub_;
   rclcpp::Subscription<Odometry>::SharedPtr sim_odom_sub_;
+  rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr surface_sub_;   // sim only
   rclcpp::Publisher<FcStatus>::SharedPtr status_pub_;
   rclcpp::Publisher<OpticalFlow>::SharedPtr flow_pub_;
   rclcpp::Publisher<BatteryState>::SharedPtr battery_pub_;
@@ -710,6 +735,7 @@ private:
   bool armed_{true};
   bool holding_{false};
   bool range_valid_{false};
+  double surface_height_{0.0};   // sim: m, top of what is under the drone
 
   std::mt19937 rng_{42};   // fixed seed: the same run drifts the same way
   std::normal_distribution<double> normal_{0.0, 1.0};

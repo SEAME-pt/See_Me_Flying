@@ -3,6 +3,8 @@ SCRIPTS := project/scripts
 COMPOSE := docker compose
 SERVICE := dev
 in_ws    = $(COMPOSE) exec $(SERVICE) bash -c 'source /opt/ros/jazzy/setup.bash && cd ~/ros2_ws && $(1)'
+# make sim-test LINK=false (or sim-test-sensors): fly the tests without the Wi-Fi link model
+LINK ?= true
 
 .DEFAULT_GOAL := help
 
@@ -25,6 +27,13 @@ down: ## Stop and remove the dev container (and monitoring/dashboard, if running
 clean-volumes: ## Stop everything and delete the volumes (Gazebo model cache, Prometheus and Grafana data)
 	$(COMPOSE) --profile monitoring down -v
 
+purge: ## DELETE all of this repo's Docker containers, volumes and images, .env, ros2 build/install/log (asks first)
+	@read -rp "Delete all of this repo's Docker containers, volumes and images, .env and the ROS build? [y/N] " ok && [ "$$ok" = y ]
+	-@$(COMPOSE) exec -T $(SERVICE) bash -c 'rm -rf ~/ros2_ws/build ~/ros2_ws/install ~/ros2_ws/log' 2>/dev/null
+	$(COMPOSE) --profile monitoring --profile dashboard down --volumes --rmi all --remove-orphans
+	rm -rf project/ros2/build project/ros2/install project/ros2/log
+	rm -f .env
+
 logs: ## Follow container logs
 	$(COMPOSE) logs -f $(SERVICE)	
 
@@ -44,11 +53,11 @@ ws-clean: up ## Delete the workspace build/, install/ and log/
 test: up ## All tests (ROS + telemetry), like CI: results in project/logs/tests/
 	bash $(SCRIPTS)/run_tests.sh
 
-sim-test: ## Headless Gazebo flight test (nightly): results in project/logs/sim_flight/
-	bash $(SCRIPTS)/sim_flight_test.sh
+sim-test: ## Headless Gazebo flight test (nightly): results in project/logs/sim_flight/ [LINK=false]
+	SIM_LINK=$(LINK) bash $(SCRIPTS)/sim_flight_test.sh
 
-sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_sensors/
-	SUITE=sensors bash $(SCRIPTS)/sim_flight_test.sh
+sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_sensors/ [LINK=false]
+	SUITE=sensors SIM_LINK=$(LINK) bash $(SCRIPTS)/sim_flight_test.sh
 
 # ========== simulation (Gazebo) ==========
 
@@ -57,6 +66,13 @@ sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
+
+CAMERA ?= free
+sim-gazebo: ws ## Gazebo in this terminal, no new tabs [CAMERA=free|fpv|follow] [ARGS="..."]
+	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
+	$(COMPOSE) exec -e DISPLAY=$$DISPLAY $(SERVICE) bash -c 'cd ~/ros2_ws && \
+		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
+		ros2 launch drone_bringup sim.launch.py source:=none radio:=false camera:=$(CAMERA) $(ARGS)'
 
 # Own ROS domain and Gazebo partition: teammates' sims on domain 6 can't mix in.
 SIM_DOMAIN ?= 60
@@ -120,6 +136,14 @@ wifi-rtt: ## Wi-Fi round trip to the FC: make wifi-rtt NOTE="where, ESP mode" [A
 	$(BENCH) --logbook "$(NOTE)" --logbook-name wifi_rtt --skip sensors,load \
 		--rtt-commands API_VERSION --rtt-count 200 --rtt-interval 0.05 --timeout 2 $(ARGS)
 
+bench-mtf: ## MTF-02P at rest, PROPS OFF: make bench-mtf HEIGHT=100 SURFACE=carpet [SECONDS=60] [NOTE=...] [ARGS=...]
+	@test -n "$(HEIGHT)" && test -n "$(SURFACE)" || { echo 'Give the measured height (cm, sensor to surface) and the surface: make bench-mtf HEIGHT=100 SURFACE=carpet'; exit 2; }
+	python3 project/telemetry/mtf_still.py --height-cm "$(HEIGHT)" --surface "$(SURFACE)" \
+		--seconds "$(or $(SECONDS),60)" --note "$(NOTE)" $(ARGS)
+
+bench-mtf-summary: ## Every kept MTF-02P rest run, grouped by surface and height
+	python3 project/telemetry/mtf_still.py --summary
+
 capture: ## Record MSP replies for the tests: make capture STATE=flat_still [ARGS="--serial /dev/ttyUSB0"]
 	@test -n "$(STATE)" || { echo 'Say the drone state: make capture STATE=flat_still (or tilted, radio_off, flow_moving)'; exit 2; }
 	$(BENCH) --capture "$(STATE)" $(ARGS)
@@ -137,7 +161,10 @@ motor-music: up ## PROPS OFF: make motor-music MODE=calibrate | MODE=play SONG=f
 		*) echo 'Say MODE=calibrate or MODE=play SONG=path/song.rtttl'; exit 2 ;; esac
 	bash $(SCRIPTS)/motor_music/sing.sh $(MODE) $(if $(filter play,$(MODE)),"$(SONG)") $(ARGS)
 
+thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [ARGS="--start 1150 --max 1450"]
+	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
+
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
-	drone bench wifi-rtt capture \
-	bench-rc bench-armed motor-music
+	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
+	drone bench wifi-rtt capture bench-mtf bench-mtf-summary \
+	bench-rc bench-armed motor-music thrust-ramp

@@ -1,0 +1,12 @@
+{
+  "kind": "tests",
+  "name": null,
+  "date": "2026-12-07T16:23:27+00:00",
+  "host": "Arch",
+  "commit": "7319d0b437b6e55cae7ca12db5de5033d50aa26a",
+  "commit_short": "7319d0b",
+  "commit_subject": "new room model, ready to be tested",
+  "branch": "applied_room",
+  "uncommitted_code": [],
+  "uncommitted_other": []
+}

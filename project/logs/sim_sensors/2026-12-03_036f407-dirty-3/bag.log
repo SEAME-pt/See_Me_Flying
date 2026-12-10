@@ -1,0 +1,23 @@
+[WARN] [ros2bag]: Positional "topics" argument deprecated. Please use optional "--topics" argument instead.
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1796312492.093683645] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1796312492.093800897] [rosbag2_recorder]: Event publisher thread: Started
+[INFO] [1796312492.096065887] [rosbag2_recorder]: Starting recording to '/results/flight_bag'
+[INFO] [1796312492.097026521] [rosbag2_recorder]: Listening for topics...
+[INFO] [1796312492.097041696] [rosbag2_recorder]: Recording...
+[INFO] [1796312492.097164826] [rosbag2_recorder]: Topics discovery started.
+[INFO] [1796312492.458416138] [rosbag2_recorder]: Subscribed to topic '/cmd/manual'
+[INFO] [1796312492.553633062] [rosbag2_recorder]: Subscribed to topic '/fc/range'
+[INFO] [1796312492.555241706] [rosbag2_recorder]: Subscribed to topic '/X3/gazebo/command/twist'
+[INFO] [1796312492.557668190] [rosbag2_recorder]: Subscribed to topic '/fc/status'
+[INFO] [1796312492.558679780] [rosbag2_recorder]: Subscribed to topic '/fc/attitude'
+[INFO] [1796312492.723885864] [rosbag2_recorder]: Subscribed to topic '/fc/optical_flow'
+[INFO] [1796312492.745633083] [rosbag2_recorder]: Subscribed to topic '/fc/setpoint_velocity'
+[INFO] [1796312492.747735664] [rosbag2_recorder]: Subscribed to topic '/safety/active_source'
+[INFO] [1796312492.770235953] [rosbag2_recorder]: Subscribed to topic '/fc/odom'
+[INFO] [1796312493.458497283] [rosbag2_recorder]: Subscribed to topic '/sim/ground_truth'
+[INFO] [1796312495.706893107] [rosbag2_recorder]: Subscribed to topic '/cmd/mission'
+[INFO] [1796312705.306133933] [rosbag2_recorder]: Topics discovery stopped.
+[INFO] [1796312705.306407720] [rosbag2_recorder]: Pausing recording.
+[INFO] [1796312705.306526192] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1796312705.315980822] [rosbag2_recorder]: Recording stopped
+[INFO] [1796312705.317916824] [rosbag2_recorder]: Event publisher thread: Exited

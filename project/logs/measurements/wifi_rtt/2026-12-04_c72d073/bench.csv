@@ -1,0 +1,45 @@
+run_id,timestamp_utc,host,link,section,item,value,unit,status,n,mean,std,min,max,p05,p95,p99,notes
+6607f47a,2026-12-04T16:26:54+00:00,seame-5,tcp://192.168.4.1:23,env,python,3.10.12,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:54+00:00,seame-5,tcp://192.168.4.1:23,env,os,Linux-6.8.0-149-generic-x86_64-with-glibc2.35,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:54+00:00,seame-5,tcp://192.168.4.1:23,env,machine,x86_64,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:54+00:00,seame-5,tcp://192.168.4.1:23,env,is_raspberry_pi,0,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:54+00:00,seame-5,tcp://192.168.4.1:23,env,args,"--logbook D1 Mini, bench --logbook-name wifi_rtt --skip sensors,load --rtt-commands API_VERSION --rtt-count 200 --rtt-interval 0.05 --timeout 2 --rtt-count 1000",,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:54+00:00,seame-5,tcp://192.168.4.1:23,info,msp_api,2.5,,INFO,,,,,,,,,protocol 0
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,fc_variant,INAV,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,fc_version,9.1.0,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,board_id,ODF7,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,build,Oct 14 2026 15:05:56,,INFO,,,,,,,,,git e519b69
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,craft_name,PILOTIX-BROOK,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,armed,no,,INFO,,,,,,,,,arming_flags=0x10040000
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,info,arming_blockers,RC_LINK NO_PREARM,,WARN,,,,,,,,,normal on the bench (radio off / no arm switch)
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,hardware_healthy,OK,,PASS,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,gyro,OK,,PASS,,,,,,,,,expected
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,acc,OK,,PASS,,,,,,,,,expected
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,mag,NONE,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,baro,OK,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,gps,NONE,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,rangefinder,OK,,PASS,,,,,,,,,expected
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,pitot,NONE,,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,sensor_status,opflow,OK,,PASS,,,,,,,,,expected
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,rangefinder_hardware,MSP,,PASS,,,,,,,,,MTF-02P sends MSP2_SENSOR_RANGEFINDER
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,opflow_hardware,MSP,,PASS,,,,,,,,,MTF-02P sends MSP2_SENSOR_OPTIC_FLOW
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,opflow_scale,4.418,,INFO,,,,,,,,,calibrate in flight (default until then)
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,align_opflow,CW0FLIP,,INFO,,,,,,,,,must match how the sensor is mounted
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,rangefinder_median_filter,OFF,,INFO,,,,,,,,,smoothing of the distance
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,inav_max_surface_altitude,200,,INFO,,,,,,,,,above this the rangefinder is ignored (cm)
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,inav_w_z_surface_p,3.5,,INFO,,,,,,,,,estimator weight: rangefinder -> altitude
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,inav_w_z_surface_v,6.1,,INFO,,,,,,,,,estimator weight: rangefinder -> climb rate
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,inav_w_xy_flow_p,1,,INFO,,,,,,,,,estimator weight: flow -> position
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,inav_w_xy_flow_v,2,,INFO,,,,,,,,,estimator weight: flow -> velocity
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,uart4_functions,MSP only,,PASS,,,,,,,,,
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,uart4_msp_baud,115200,,INFO,,,,,,,,,must match the MTF-02P's output baud
+6607f47a,2026-12-04T16:26:55+00:00,seame-5,tcp://192.168.4.1:23,mtf_config,other_msp_ports,UART1,,INFO,,,,,,,,,fine (e.g. the ESP bridge); just not the sensor's
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,latency,rtt_API_VERSION,10.5262,ms,WARN,1000,14.4107,21.9613,3.41593,665.298,7.10745,28.0335,45.354,"seq, reply 3B, loss 0.0%"
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,latency,rtt_all_sequential,10.5262,ms,INFO,1000,14.4107,21.9613,3.41593,665.298,7.10745,28.0335,45.354,link delay model for the sim (one-way ~ RTT/2)
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,latency,jitter_ms,21.9613,ms,INFO,,,,,,,,,std of sequential RTT
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,link,crc_errors,0,,PASS,,,,,,,,,
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,link,garbage_bytes,0,B,PASS,,,,,,,,,
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,link,error_frames,0,,INFO,,,,,,,,,FC '!' replies (unsupported cmds count here)
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,link,late_frames,0,,INFO,,,,,,,,,replies that arrived after their request timed out
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,link,tx_bytes,9358,B,INFO,,,,,,,,,
+6607f47a,2026-12-04T16:28:00+00:00,seame-5,tcp://192.168.4.1:23,link,rx_bytes,12893,B,INFO,,,,,,,,,

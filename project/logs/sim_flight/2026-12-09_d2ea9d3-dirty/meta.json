@@ -1,0 +1,16 @@
+{
+  "kind": "sim_flight",
+  "name": null,
+  "date": "2026-12-09T16:14:30+00:00",
+  "host": "seame-5",
+  "commit": "d2ea9d339cee26b03bff6474f59abaaf193898c7",
+  "commit_short": "d2ea9d3",
+  "commit_subject": "Merge pull request #312 from SEAME-pt/sim_CI_fix",
+  "branch": "sim_room_surface_updates",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py",
+    "project/ros2/src/drone_bringup/worlds/room_world_surfaces.yaml",
+    "project/ros2/src/drone_sim/test/test_floor_map.py"
+  ],
+  "uncommitted_other": []
+}

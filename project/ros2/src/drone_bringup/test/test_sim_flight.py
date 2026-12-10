@@ -49,6 +49,9 @@ from std_srvs.srv import SetBool
 import yaml
 
 SHARE = get_package_share_directory('drone_bringup')
+# Through link_model, the Wi-Fi link's rate and delay, like sim.launch.py by
+# default. SIM_LINK=false (make sim-test LINK=false): everything instantly.
+LINK = os.environ.get('SIM_LINK', 'true')
 with open(os.path.join(SHARE, 'config', 'sim.yaml')) as f:
     CONFIG = {node: v['ros__parameters'] for node, v in yaml.safe_load(f).items()}
 FC = CONFIG['fc_bridge']
@@ -62,7 +65,8 @@ SPEED_MARGIN = 1.10                     # Gazebo's true speed may overshoot a co
 def generate_test_description():
     sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(SHARE, 'launch', 'sim.launch.py')),
-        launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission'}.items())
+        launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission',
+                          'link': LINK}.items())
     return launch.LaunchDescription([sim, launch_testing.actions.ReadyToTest()])
 
 

@@ -99,7 +99,7 @@ stop_feed() {
 start_bag() {
     mark "bag start"
     in_dev_bg "exec ros2 bag record -s mcap -o $TMP/bag /fc/rc /fc/motors /fc/status \
-/fc/setpoint_velocity /fc/attitude > $TMP/bag.log 2>&1"
+/fc/setpoint_velocity /fc/attitude /fc/range > $TMP/bag.log 2>&1"
 }
 stop_bag() {
     mark "bag stop"
