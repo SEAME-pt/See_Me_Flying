@@ -35,6 +35,8 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_launch_files test/test_launch_files.py TIMEOUT 60)
   # The Gazebo worlds: the drone is in each one and wired to gz_bridge.yaml (SDF only).
   ament_add_pytest_test(test_worlds test/test_worlds.py TIMEOUT 30)
+  # circuit_flight's route fits room_world: on carpet, away from the walls (files only).
+  ament_add_pytest_test(test_room_routes test/test_room_routes.py TIMEOUT 30)
 
   # The whole stack without Gazebo: mission, safety_manager and fc_bridge with a fake drone.
   # Own domain and localhost only, so a running sim (domain 6) cannot interfere.

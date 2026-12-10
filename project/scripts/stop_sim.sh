@@ -21,6 +21,15 @@ docker compose exec -T dev bash -c '
   pkill -f "[f]orward_flight"
   pkill -f "[i]mage_transport/republish"
   pkill -f "[j]oy_node"
+  pkill -f "[l]ib/drone_mission/mission"
+  pkill -f "[c]ircuit_flight"
+  pkill -f "[d]emo_flight"
+  pkill -f "[d]epth_check"
+  pkill -f "[l]ink_model"
+  pkill -f "[f]c_telemetry"
+  pkill -f "[m]etrics_exporter"
+  pkill -f "[l]ib/drone_dashboard/dashboard"
+  pkill -f "[f]oxglove_bridge"
   # Wait until Gazebo is really gone: a new launch refuses to start while one runs.
   for i in $(seq 1 20); do pgrep -f "[g]z sim" >/dev/null || break; sleep 0.5; done
   pkill -9 -f "[g]z sim"

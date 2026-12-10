@@ -18,6 +18,8 @@ project/scripts/motor_music/songs/
 project/logs/measurements/motor_music/*/song.rtttl
 project/logs/measurements/motor_music/_archive/
 project/logs/measurements/motor_music/*/bag/
+# make drone-sweep REC=1: the camera makes the bags big
+project/logs/measurements/drone_sweep/*/bag/
 project/logs/measurements/motor_music/*/*.wav
 
 # Motor music: songs stay local (ringtones of other people's music)

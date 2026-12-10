@@ -1,10 +1,16 @@
-
 """
-demo_flight: a scripted client of the mission action servers.
+circuit_flight: a scripted client of the mission action servers.
 
-Takeoff, a square of side `side` (forward, then a quarter turn left, four
-times), then Land. Each step waits for the previous one; after a rejected or
-failed step it skips to Land. Stands in for whatever will plan real missions later.
+Takeoff, then `laps` times round a rectangle (forward `length`, a quarter turn
+right, forward `width`, a quarter turn right, and again), then Land. Each step
+waits for the previous one; after a rejected or failed step it skips to Land.
+
+The defaults fit room_world from its spawn point (-3.566, 3.615), facing +x: the
+rectangle spans x -3.57 to -1.07 and y 2.32 to 3.62, all carpet. The flow sensor
+reads nothing over the white tables, so a route over them leaves the position
+estimate behind and the drone overshoots: 1 m of carpet is left before the
+nearest table (x -0.07) and 0.47 m before the one below (y 1.85).
+room_world_surfaces.yaml has the tables' positions.
 """
 import math
 import time
@@ -15,23 +21,25 @@ from rclpy._rclpy_pybind11 import RCLError
 from rclpy.action import ActionClient
 from rclpy.node import Node
 
-ROUTE = [
-    Goto.Goal(forward=5.0),            # side 1: 5 m ahead
-    Goto.Goal(yaw=-math.pi / 2),        # corner: quarter turn right
-    Goto.Goal(forward=3.0),            # side 2: 3 m
-    Goto.Goal(yaw=-math.pi / 2),        # corner
-    Goto.Goal(forward=5.0),            # side 3: 5 m
-    Goto.Goal(yaw=-math.pi / 2),        # corner
-    Goto.Goal(forward=3.0),            # side 4: 3 m, back at the start
-    Goto.Goal(yaw=-math.pi / 2),        # face the original direction again
-]
+LENGTH = 2.5   # m, the sides along x at the start
+WIDTH = 1.3    # m, the sides along y
+LAPS = 2
+
+
+def route(length, width, laps):
+    """Return the Goto goals: `laps` times forward, turn right, forward, turn right, ..."""
+    turn = Goto.Goal(yaw=-math.pi / 2)
+    lap = [Goto.Goal(forward=length), turn, Goto.Goal(forward=width), turn] * 2
+    return lap * laps
 
 
 class CircuitFlight(Node):
     def __init__(self):
         super().__init__('circuit_flight')
         self.height = self.declare_parameter('height', 1.2).value
-        self.side = self.declare_parameter('side', 1.0).value
+        self.length = self.declare_parameter('length', LENGTH).value
+        self.width = self.declare_parameter('width', WIDTH).value
+        self.laps = self.declare_parameter('laps', LAPS).value
         self.actions = {name: ActionClient(self, kind, f'mission/{name}')
                         for name, kind in [('takeoff', Takeoff), ('goto', Goto),
                                            ('land', Land)]}
@@ -60,12 +68,13 @@ class CircuitFlight(Node):
 
     def run(self):
         ok = self.send('takeoff', Takeoff.Goal(height=self.height), retry_s=120.0) is not None
-        for step in ROUTE:
+        for step in route(self.length, self.width, self.laps):
             ok = ok and self.send('goto', step) is not None
             if not ok:
                 break
         self.send('land', Land.Goal())     # always land, even after a failed step
         self.get_logger().info('Circuit done' if ok else 'Circuit stopped early, landed')
+
 
 def main(args=None):
     rclpy.init(args=args)

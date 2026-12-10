@@ -22,6 +22,7 @@ the launch needs but does not check for before starting Gazebo.
 
 import importlib.util
 import itertools
+import math
 import os
 from pathlib import Path
 from xml.etree import ElementTree
@@ -415,11 +416,11 @@ def test_every_package_it_starts_is_checked_first():
     module = load_launch_file()
     for arguments in COMBINATIONS:
         sim = arguments['backend'] == 'sim'
-        checked = set(module.PACKAGES if sim else module.REAL_PACKAGES)
+        checked = set(module.needed_packages(sim, arguments['part']))
         if arguments['foxglove'] == 'true':
             checked |= set(module.DASHBOARD_PACKAGES)
         used = {n['package'] for n in started(launch(**arguments)).values()}
-        if sim:
+        if sim and arguments['part'] != 'station':     # the station starts no Gazebo
             used.add('ros_gz_sim')
         assert used <= checked, f'{name_of(arguments)}: unchecked {sorted(used - checked)}'
 
@@ -479,8 +480,21 @@ def test_drone_and_station_together_start_what_one_machine_does():
         whole = set(started(launch(**arguments)))
         drone = set(started(launch(**dict(arguments, part='drone'))))
         station = set(started(launch(**dict(arguments, part='station'))))
-        assert drone & station == {'republish'}, name_of(arguments)   # the camera link
-        assert (drone | station) - {'republish'} == whole, name_of(arguments)
+        # republish: the camera link (both ends), and with foxglove:=true the
+        # dashboard's video, on the station only
+        assert drone & station == {'republish'}, name_of(arguments)
+        assert (drone | station) - {'republish'} == whole - {'republish'}, name_of(arguments)
+
+
+def test_split_dashboard_runs_on_the_station_from_its_own_video():
+    # The raw camera must not cross the Wi-Fi: the station's dashboard takes the
+    # copy the camera link unpacks there.
+    station = started(launch(part='station', foxglove='true'))
+    assert 'foxglove_bridge' in station
+    assert remaps(station['republish'])['in'] == '/station/camera/image'
+    assert 'foxglove_bridge' not in started(launch(part='drone', foxglove='true'))
+    whole = started(launch(foxglove='true'))
+    assert remaps(whole['republish'])['in'] == '/camera/image'
 
 
 def test_the_drone_plays_the_drone_and_the_station_flies_it():
@@ -625,3 +639,114 @@ def test_circuit_sweep_flies_the_circuit_in_the_room_and_measures():
     assert nodes['circuit_flight']['on_exit']          # the flight's end stops it all
     (path,) = [p for p in nodes['sweep_view']['parameters'] if isinstance(p, str)]
     assert path.endswith(os.path.join('drone_colision', 'config', 'sweep.yaml'))
+
+
+# ---------- drone_sweep.launch.py: the sweep on the real drone, carried by hand ----------
+
+SWEEP_FILE = PACKAGE_DIR / 'launch' / 'drone_sweep.launch.py'
+# The real camera's calibration, in the repo (the launch's default is the container's mount).
+RATEL2 = str(PACKAGE_DIR.parents[1] / 'config' / 'camera' / 'ratel2.yaml')
+
+
+def drone_sweep(env_display='', actions=False, **arguments):
+    """Return {executable: Node arguments} of drone_sweep.launch.py (actions: all of them)."""
+    arguments = {'video_device': '/dev/video9', 'calibration': RATEL2, **arguments}
+    spec = importlib.util.spec_from_file_location('drone_sweep_launch', SWEEP_FILE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.Node = RecordedNode
+    module.video_devices = lambda: {'/dev/video0': 'webcam', '/dev/video4': 'receiver',
+                                    '/dev/video9': 'receiver'}
+    entities = module.generate_launch_description().entities
+    declared = {e.name: e for e in entities if isinstance(e, DeclareLaunchArgument)}
+    (setup,) = [e for e in entities if isinstance(e, OpaqueFunction)]
+    unknown = set(arguments) - set(declared)
+    assert not unknown, f'drone_sweep.launch.py has no argument {sorted(unknown)}'
+    context = LaunchContext()
+    for name, decl in declared.items():
+        context.launch_configurations[name] = arguments.get(
+            name, perform_substitutions(context, decl.default_value))
+    old = os.environ.get('DISPLAY')
+    os.environ['DISPLAY'] = env_display
+    try:
+        done = setup.execute(context)
+        return done if actions else started(done)
+    finally:
+        if old is None:
+            del os.environ['DISPLAY']
+        else:
+            os.environ['DISPLAY'] = old
+
+
+def test_drone_sweep_only_listens_to_the_real_drone():
+    nodes = drone_sweep()
+    assert set(nodes) == {'fc_bridge', 'estimator', 'v4l2_camera_node', 'sweep_view'}
+    bridge = values(nodes['fc_bridge'])
+    assert bridge['backend'] == 'inav'
+    assert bridge['rc_override'] is False              # no setpoints reach INAV
+    for node in nodes.values():
+        assert values(node)['use_sim_time'] is False   # no Gazebo clock
+
+
+def test_drone_sweep_odometry_has_one_publisher():
+    nodes = drone_sweep()
+    # fc_bridge publishes INAV's pose whatever publish_odom says: moved out of the way
+    assert remaps(nodes['fc_bridge']) == {'fc/odom': 'fc/inav_odom'}
+    assert files(nodes['estimator'])[0].endswith('sim.yaml')
+    nodes = drone_sweep(odom='inav')
+    assert 'estimator' not in nodes and remaps(nodes['fc_bridge']) == {}
+
+
+def test_drone_sweep_reads_the_receiver_on_the_sweeps_topic():
+    nodes = drone_sweep(video_device='/dev/video4')
+    camera = nodes['v4l2_camera_node']
+    assert values(camera)['video_device'] == '/dev/video4'
+    assert remaps(camera) == {'image_raw': 'camera/image'}
+    assert values(camera)['camera_info_url'] == 'file://' + RATEL2
+
+
+def test_drone_sweep_uses_the_real_camera():
+    sweep = values(drone_sweep()['sweep_view'])
+    # ratel2.yaml: fx 298.5 px at 640 wide, about 94 degrees (the sim's is 2.09 rad)
+    assert sweep['camera.hfov'] == pytest.approx(2 * math.atan(320 / 298.547), abs=1e-3)
+    assert sweep['camera.forward'] == 0.07              # measured on the drone
+    assert 'camera.pitch_up' not in sweep               # sweep.yaml's unless given
+    sweep = values(drone_sweep(camera_pitch_up='0.2')['sweep_view'])
+    assert sweep['camera.pitch_up'] == 0.2
+    (path,) = files(drone_sweep()['sweep_view'])
+    assert path.endswith(os.path.join('drone_colision', 'config', 'sweep.yaml'))
+
+
+def test_drone_sweep_window_only_with_a_screen():
+    assert values(drone_sweep()['sweep_view'])['show'] is False
+    assert values(drone_sweep(env_display=':0')['sweep_view'])['show'] is True
+
+
+def test_drone_sweep_msp_points_fc_bridge_at_another_flight_controller():
+    bridge = values(drone_sweep(msp='127.0.0.1:5760')['fc_bridge'])
+    assert bridge['msp_host'] == '127.0.0.1' and bridge['msp_port'] == 5760
+    assert 'msp_host' not in values(drone_sweep()['fc_bridge'])
+
+
+@pytest.mark.parametrize('arguments', [
+    {'video_device': ''}, {'video_device': '/dev/video5'},     # not plugged in
+    {'calibration': '/no/such/file.yaml'}, {'msp': 'nohost'}])
+def test_drone_sweep_refuses_bad_arguments(arguments):
+    with pytest.raises(RuntimeError):
+        drone_sweep(**arguments)
+
+
+def test_drone_sweep_records_only_when_asked(tmp_path):
+    def bags(**arguments):
+        return [a for a in drone_sweep(actions=True, bag_dir=str(tmp_path), **arguments)
+                if isinstance(a, ExecuteProcess) and not isinstance(a, Node)]
+    assert bags() == []
+    (bag,) = bags(record='true')
+    cmd = [perform_substitutions(LaunchContext(), part) for part in bag.cmd]
+    assert cmd[:3] == ['ros2', 'bag', 'record']
+    # both odometries, the raw flow and the camera: enough to replay the sweep after
+    for topic in ('/camera/image', '/fc/odom', '/fc/inav_odom', '/fc/optical_flow',
+                  '/fc/range', '/fc/attitude', '/obstacle/state'):
+        assert topic in cmd, topic
+    out = cmd[cmd.index('-o') + 1]
+    assert out.startswith(str(tmp_path)) and out.endswith('bag')

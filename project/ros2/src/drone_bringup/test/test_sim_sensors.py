@@ -6,7 +6,7 @@ test_sim_flight.py, and measures, in one flight:
 
   1 the sim comes up                5 a 4 m pass at 0.3 m/s: flow speed, estimate drift
   2 takeoff                         6 a creep at 1 cm/s for 60 s: what the estimate misses
-  3 into the carpet lane, y = 2.7   7 a creep at 3 cm/s for 30 s
+  3 into the carpet lane, y = 2.3   7 a creep at 3 cm/s for 30 s
   4 hover 10 s: height and vz       8 across a plain table, no flow: estimate drift, overshoot
                                     9 land
 
@@ -52,14 +52,14 @@ SHARE = get_package_share_directory('drone_bringup')
 LINK = os.environ.get('SIM_LINK', 'true')
 PASS_SPEED = 0.3     # m/s, the 4 m pass
 STEADY = 0.03        # m/s: flow is judged only while the true speed is this close to it
-LANE_Y = 2.7         # m, room_world: a carpet lane from wall to wall, clear of every table
+LANE_Y = 2.3         # m, room_world: a carpet lane from wall to wall, clear of every table
 LANE_MARGIN = 0.2    # m, how far from the lane still counts as in it
-TABLE_X = 1.3        # m, room_world: the middle of table group 4 (x -0.26 to 2.78)
+TABLE_X = 1.8        # m, room_world: the middle of table group 4 (x 0.63 to 3.03)
 TABLE_CROSS = 1.7    # m to the right, by the estimate: from the lane, across group 4
-#                      (y 1.97 to 0.45), and on to the carpet before group 5 (y -1.34).
+#                      (y 1.26 to 0.06), and on to the carpet before group 5 (y -1.75).
 #                      The estimate freezes over the table, so the drone truly flies
-#                      about 1.4 m further and stops near y = -0.5, on carpet.
-TABLE_TOP = 0.78     # m, group 4's top above the floor (room_world_surfaces.yaml)
+#                      about 1.2 m further and stops near y = -0.6, on carpet.
+TABLE_TOP = 0.76     # m, group 4's top above the floor (room_world_surfaces.yaml)
 with open(os.path.join(SHARE, 'config', 'sim_test_limits.yaml')) as f:
     LIMITS = yaml.safe_load(f)['sensors']
 
@@ -247,7 +247,7 @@ class TestSimSensors(unittest.TestCase):
     @step
     def test_3_carpet_lane(self):
         # The room's tables are plain: flow is lost over them. The steps that follow
-        # fly forward along y = 2.7, which is carpet all the way.
+        # fly forward along y = 2.3, which is carpet all the way.
         left = LANE_Y - self.truth.pose.pose.position.y
         self.send('goto', forward=0.0, left=left, yaw=0.0, speed=0.0)
         self.sleep_sim(2.0)
@@ -300,7 +300,7 @@ class TestSimSensors(unittest.TestCase):
     def test_8_table_crossing(self):
         # Flow is lost over the plain table: the estimate stops while the drone flies
         # on, and the mission, which steers by the estimate, overshoots.
-        # The rangefinder sees the table top, 0.78 m up: holding its height on it, the
+        # The rangefinder sees the table top, 0.76 m up: holding its height on it, the
         # drone climbs over the table and comes down after.
         x = self.truth.pose.pose.position.x
         self.send('goto', forward=TABLE_X - x, left=0.0, yaw=0.0, speed=0.0)

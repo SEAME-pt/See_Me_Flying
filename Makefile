@@ -136,6 +136,15 @@ capture: ## Record MSP replies for the tests: make capture STATE=flat_still [ARG
 	@test -n "$(STATE)" || { echo 'Say the drone state: make capture STATE=flat_still (or tilted, radio_off, flow_moving)'; exit 2; }
 	$(BENCH) --capture "$(STATE)" $(ARGS)
 
+# The plane sweep's window on the real drone's camera, carried by hand: nothing flies.
+# REC=1 records the test to project/logs/measurements/drone_sweep/<time>/bag (about 20 MB/s: 2 min is about 2.5 GB).
+drone-sweep: ws ## Real drone, PROPS OFF, by hand: the sweep on the FPV camera: make drone-sweep VIDEO=/dev/videoN [REC=1] [ARGS=...]
+	@test -n "$(VIDEO)" || { echo 'Say the FPV receiver: make drone-sweep VIDEO=/dev/videoN (v4l2-ctl --list-devices)'; exit 2; }
+	-@command -v xhost >/dev/null && xhost +local:docker >/dev/null
+	$(COMPOSE) exec -e DISPLAY=$$DISPLAY $(SERVICE) bash -c 'cd ~/ros2_ws && \
+		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
+		ros2 launch drone_bringup drone_sweep.launch.py video_device:=$(VIDEO) $(if $(REC),record:=true) $(ARGS)'
+
 # INAV bench runs, PROPS OFF. Interactive: they say what to do with the radio.
 # Results in project/logs/measurements/. INSTALL=<path> uses another build in the container.
 bench-rc: up ## INAV bench, unarmed: ROS sticks through MSP RC OVERRIDE [INSTALL=...]
@@ -153,12 +162,7 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-<<<<<<< HEAD
-	sim-keyboard sim-joy sim-wall sim-circuit sim-wall-drone sim-wall-station sim-stop monitor monitor-stop wifi-rtt \
-	sim-keyboard sim-joy sim-stop monitor monitor-stop bench wifi-rtt capture \
-	bench-rc bench-armed motor-music
-=======
-	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
-	bench wifi-rtt capture \
+	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-circuit sim-wall-drone \
+	sim-wall-station sim-paths sim-stop monitor monitor-stop dashboard \
+	bench wifi-rtt capture drone-sweep \
 	bench-rc bench-armed motor-music thrust-ramp
->>>>>>> origin/main

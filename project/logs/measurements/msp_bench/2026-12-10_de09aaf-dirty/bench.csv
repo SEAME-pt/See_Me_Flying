@@ -1,0 +1,122 @@
+run_id,timestamp_utc,host,link,section,item,value,unit,status,n,mean,std,min,max,p05,p95,p99,notes
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,env,python,3.8.18,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,env,os,Linux-6.8.0-149-generic-x86_64-with-glibc2.34,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,env,machine,x86_64,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,env,is_raspberry_pi,0,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,env,args,"--logbook bench, esp-link AP, after ELRS resolder, props off --expect gyro,acc,opflow",,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,msp_api,2.5,,INFO,,,,,,,,,protocol 0
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,fc_variant,INAV,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,fc_version,9.1.0,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,board_id,ODF7,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,build,Oct 14 2026 15:05:56,,INFO,,,,,,,,,git e519b69
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,craft_name,PILOTIX-BROOK,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,armed,no,,INFO,,,,,,,,,arming_flags=0x10040100
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,info,arming_blockers,NOT_LEVEL RC_LINK NO_PREARM,,FAIL,,,,,,,,,must fix before flight: NOT_LEVEL
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,hardware_healthy,OK,,PASS,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,gyro,OK,,PASS,,,,,,,,,expected
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,acc,OK,,PASS,,,,,,,,,expected
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,mag,NONE,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,baro,OK,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,gps,NONE,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,rangefinder,OK,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,pitot,NONE,,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,sensor_status,opflow,OK,,PASS,,,,,,,,,expected
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,opflow_hardware,MSP,,PASS,,,,,,,,,MTF-02P sends MSP2_SENSOR_OPTIC_FLOW
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,opflow_scale,4.246,,INFO,,,,,,,,,calibrate in flight (default until then)
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,align_opflow,CW0FLIP,,INFO,,,,,,,,,must match how the sensor is mounted
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,inav_w_xy_flow_p,1,,INFO,,,,,,,,,estimator weight: flow -> position
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,inav_w_xy_flow_v,2,,INFO,,,,,,,,,estimator weight: flow -> velocity
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,uart4_functions,MSP only,,PASS,,,,,,,,,
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,uart4_msp_baud,115200,,INFO,,,,,,,,,must match the MTF-02P's output baud
+0db7e415,2026-12-10T04:00:02+00:00,seame-10,tcp://192.168.4.1:23,mtf_config,other_msp_ports,UART1,,INFO,,,,,,,,,fine (e.g. the ESP bridge); just not the sensor's
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,RAW_IMU,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,ATTITUDE,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,ALTITUDE,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,SONAR_ALTITUDE,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,INAV_OPTICAL_FLOW,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,INAV_ANALOG,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,INAV_LOCAL_POSE,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,RC,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,INAV_LINK_STATS,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensor_rate,INAV_STATUS,7.24308,Hz,INFO,,,,,,,,,"73 samples, 0 timeouts"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,acc_x_g,0.136719,g,INFO,73,0.1391,0.0522013,0.0488281,0.275391,0.0703125,0.254688,0.268359,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,acc_y_g,0.339844,g,INFO,73,0.434263,0.205025,0.242188,0.984375,0.258203,0.934375,0.971719,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,acc_z_g,0.919922,g,INFO,73,0.326038,0.809835,-0.919922,1.01367,-0.917969,0.988672,1.01086,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,acc_norm_g,1.00747,g,INFO,73,1.00711,0.0234239,0.948395,1.07089,0.982611,1.05165,1.06638,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,gyro_x_dps,-2,deg/s,INFO,73,-12.7808,22.2226,-78,14,-56.6,11.4,13.28,"median over 10.1s; MSP gives 1 deg/s (gyro) / 1 deg (yaw) steps, use blackbox for real noise"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,gyro_y_dps,0,deg/s,INFO,73,5.30137,13.721,-10,57,-9,34.8,52.68,"median over 10.1s; MSP gives 1 deg/s (gyro) / 1 deg (yaw) steps, use blackbox for real noise"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,gyro_z_dps,1,deg/s,INFO,73,1.79452,4.54493,-9,18,-3,10.8,16.56,"median over 10.1s; MSP gives 1 deg/s (gyro) / 1 deg (yaw) steps, use blackbox for real noise"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,roll_deg,22.5,deg,INFO,73,67.3137,60.0774,14.5,160.8,16.18,160.8,160.8,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pitch_deg,-7.3,deg,INFO,73,-7.68767,2.39777,-14.4,-4.5,-13.22,-5.06,-4.716,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,yaw_deg,350,deg,INFO,73,214.288,157.352,1,359,9,354,357.56,"median over 10.1s; MSP gives 1 deg/s (gyro) / 1 deg (yaw) steps, use blackbox for real noise"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,est_alt_cm,0,cm,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,est_vario_cms,0,cm/s,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,baro_alt_cm,9,cm,INFO,73,8.23288,2.70221,1,17,1,9,11.24,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rangefinder_valid,1,ratio,INFO,73,0.575342,0.494291,0,1,0,1,1,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,flow_quality,23,0-255,INFO,73,24.274,3.32389,16,34,21,33.4,34,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,flow_rate_x_dps,0,deg/s,INFO,73,7.43836,17.9604,0,93,0,39.8,84.36,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,flow_rate_y_dps,0,deg/s,INFO,73,3.16438,15.7672,0,129,0,11,61.32,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,flow_body_x_dps,0,deg/s,INFO,73,0.863014,2.83962,0,13,0,6.4,13,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,flow_body_y_dps,1,deg/s,INFO,73,5.89041,9.54809,0,42,0,27,39.84,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,vbat_v,0.01,V,INFO,73,0.0124658,0.00431017,0.01,0.02,0.01,0.02,0.02,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,current_a,0.18,A,INFO,73,0.179589,0.00583761,0.17,0.19,0.17,0.19,0.19,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,mah_drawn,1,mAh,INFO,73,1.36986,0.482767,1,2,1,2,2,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,battery_pct,0,%,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rssi_raw,0,0-1023,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pose_x_cm,0,cm,INFO,73,-0.863014,1.3377,-4,1,-3.4,0,1,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pose_y_cm,1,cm,INFO,73,4.20548,4.49035,0,10,0,10,10,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pose_z_cm,0,cm,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pose_vx_cms,0,cm/s,INFO,73,-1.54795,1.95175,-6,2,-5,0,1.28,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pose_vy_cms,6,cm/s,INFO,73,5.30137,5.12497,0,13,0,11.4,13,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,pose_vz_cms,0,cm/s,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch1_us,1500,us,INFO,73,1500,0,1500,1500,1500,1500,1500,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch2_us,1500,us,INFO,73,1500,0,1500,1500,1500,1500,1500,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch3_us,1500,us,INFO,73,1500,0,1500,1500,1500,1500,1500,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch4_us,885,us,INFO,73,885,0,885,885,885,885,885,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch5_us,1675,us,INFO,73,1675,0,1675,1675,1675,1675,1675,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch6_us,1500,us,INFO,73,1500,0,1500,1500,1500,1500,1500,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch7_us,1500,us,INFO,73,1500,0,1500,1500,1500,1500,1500,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rc_ch8_us,1500,us,INFO,73,1500,0,1500,1500,1500,1500,1500,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,elrs_rssi_dbm,0,dBm,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,elrs_lq_pct,0,%,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,elrs_snr_db,0,dB,INFO,73,0,0,0,0,0,0,0,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,cycle_time_us,509,us,INFO,73,515.384,31.7428,501,717,502.6,526.8,690.36,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,i2c_errors,50,,INFO,73,50,0,50,50,50,50,50,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,cpu_load_pct,14,%,INFO,73,14.0548,0.227579,14,15,14,14.4,15,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,sensors,rangefinder_cm,1,cm,INFO,42,1,0,1,1,1,1,1,median over 10.1s
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,acc_norm_error_g,0.00746799,g,PASS,,,,,,,,,
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,gyro_bias_x_dps,-2,deg/s,FAIL,,,,,,,,,drone moving or gyro needs calibration
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,gyro_bias_y_dps,0,deg/s,PASS,,,,,,,,,
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,gyro_bias_z_dps,1,deg/s,PASS,,,,,,,,,
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,level_tilt_deg,23.6546,deg,INFO,,,,,,,,,tilt at rest (bench level reference)
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,yaw_drift_deg_per_min,-444.724,deg/min,INFO,,,,,,,,,heading drift at rest (no mag = gyro-only)
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,est_alt_drift_cm_per_min,0,cm/min,INFO,,,,,,,,,altitude drift at rest
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,baro_alt_drift_cm_per_min,15.3058,cm/min,INFO,,,,,,,,,altitude drift at rest
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,pose_x_drift_cm_per_min,-22.284,cm/min,INFO,,,,,,,,,INAV position estimate drift at rest
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,pose_y_drift_cm_per_min,82.8277,cm/min,INFO,,,,,,,,,INAV position estimate drift at rest
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,pose_z_drift_cm_per_min,0,cm/min,INFO,,,,,,,,,INAV position estimate drift at rest
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,i2c_errors_delta,0,,PASS,,,,,,,,,
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,i2c_errors_since_boot,50,,WARN,,,,,,,,,"old errors from boot (sensor probing), none during this run"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,rangefinder_valid_pct,57.5342,%,INFO,,,,,,,,,share of readings with a distance (rangefinder not expected)
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,rangefinder_invalid_states,out_of_range 31,,INFO,,,,,,,,,out_of_range = too close/far or no surface; no_new_data = sensor stopped sending
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,rangefinder_noise_cm,0,cm,INFO,,,,,,,,,"std at rest, limit 2 cm"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,rangefinder_distance_cm,1,cm,INFO,,,,,,,,,1-1 cm
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,rangefinder_value_changes_pct,0,%,INFO,,,,,,,,,share of polls with a new value; ~0% with the drone still can mean a frozen sensor
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,flow_quality_median,23,0-255,WARN,,,,,,,,,"depends on surface texture, light and height"
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,flow_quality_good_pct,0,%,INFO,,,,,,,,,quality >= 50
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,mtf,flow_rate_at_rest_peak_dps,129,deg/s,INFO,,,,,,,,,should stay near 0 with the drone still; use --flow-motion to see it respond
+0db7e415,2026-12-10T04:00:13+00:00,seame-10,tcp://192.168.4.1:23,derived,fc_loop_hz,1964.64,Hz,INFO,,,,,,,,,
+0db7e415,2026-12-10T04:00:16+00:00,seame-10,tcp://192.168.4.1:23,latency,rtt_API_VERSION,10.7272,ms,WARN,200,14.2681,7.46268,3.73459,47.5574,5.58505,28.1685,37.2444,"seq, reply 3B, loss 0.0%"
+0db7e415,2026-12-10T04:00:18+00:00,seame-10,tcp://192.168.4.1:23,latency,rtt_ATTITUDE,10.058,ms,WARN,200,13.1526,6.56052,4.26566,39.3939,6.16298,27.1644,30.2956,"seq, reply 6B, loss 0.0%"
+0db7e415,2026-12-10T04:00:21+00:00,seame-10,tcp://192.168.4.1:23,latency,rtt_RAW_IMU,10.675,ms,WARN,200,14.8667,9.29618,5.18834,84.8852,7.03774,29.6196,48.9673,"seq, reply 18B, loss 0.0%"
+0db7e415,2026-12-10T04:00:24+00:00,seame-10,tcp://192.168.4.1:23,latency,rtt_INAV_ANALOG,11.7703,ms,WARN,200,15.1672,6.99573,6.01524,34.5659,8.07769,29.4856,32.8409,"seq, reply 24B, loss 0.0%"
+0db7e415,2026-12-10T04:00:27+00:00,seame-10,tcp://192.168.4.1:23,latency,rtt_INAV_STATUS,10.2523,ms,WARN,200,14.6172,7.06197,5.69938,35.1432,7.52794,28.5854,32.9842,"seq, reply 22B, loss 0.0%"
+0db7e415,2026-12-10T04:00:27+00:00,seame-10,tcp://192.168.4.1:23,latency,rtt_all_sequential,10.3325,ms,INFO,1000,14.4144,7.5682,3.73459,84.8852,6.9112,28.4378,35.1557,link delay model for the sim (one-way ~ RTT/2)
+0db7e415,2026-12-10T04:00:27+00:00,seame-10,tcp://192.168.4.1:23,latency,jitter_ms,7.5682,ms,INFO,,,,,,,,,std of sequential RTT
+0db7e415,2026-12-10T04:00:32+00:00,seame-10,tcp://192.168.4.1:23,latency,load_w1_throughput,73.4,Hz,PASS,,,,,,,,,"1 in flight, sent 367, ok 367, lost 0, err 0, loss 0.00%"
+0db7e415,2026-12-10T04:00:32+00:00,seame-10,tcp://192.168.4.1:23,latency,load_w1_rtt,10.0494,ms,INFO,367,13.6074,6.95312,4.09433,31.8835,5.93837,27.6497,30.3049,RTT under load (includes queueing)
+0db7e415,2026-12-10T04:00:37+00:00,seame-10,tcp://192.168.4.1:23,latency,load_w2_throughput,93.4,Hz,PASS,,,,,,,,,"2 in flight, sent 467, ok 467, lost 0, err 0, loss 0.00%"
+0db7e415,2026-12-10T04:00:37+00:00,seame-10,tcp://192.168.4.1:23,latency,load_w2_rtt,20.0424,ms,INFO,467,21.4499,9.02024,3.76785,51.7036,6.71198,35.4118,38.8909,RTT under load (includes queueing)
+0db7e415,2026-12-10T04:00:43+00:00,seame-10,tcp://192.168.4.1:23,latency,load_w4_throughput,99.8,Hz,PASS,,,,,,,,,"4 in flight, sent 499, ok 499, lost 0, err 0, loss 0.00%"
+0db7e415,2026-12-10T04:00:43+00:00,seame-10,tcp://192.168.4.1:23,latency,load_w4_rtt,40.0462,ms,INFO,499,40.5637,10.4523,7.98663,109.398,22.7652,57.2842,64.4393,RTT under load (includes queueing)
+0db7e415,2026-12-10T04:00:43+00:00,seame-10,tcp://192.168.4.1:23,run,interrupted,1,,WARN,,,,,,,,,"stopped with Ctrl-C, results so far"

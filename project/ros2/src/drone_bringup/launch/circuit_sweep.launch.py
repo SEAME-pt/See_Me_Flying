@@ -45,7 +45,7 @@ def setup(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value='room_world.sdf',
-                              description="World to fly in; the route must fit in it"),
+                              description='World to fly in; the route must fit in it'),
         DeclareLaunchArgument('camera', default_value='follow',
                               description="The Gazebo window's view: free, follow or fpv"),
         DeclareLaunchArgument('headless', default_value='false',

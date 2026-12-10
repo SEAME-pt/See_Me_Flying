@@ -15,8 +15,8 @@ make sim-circuit                                # with the Gazebo window
 make sim-circuit ARGS="headless:=true"          # no windows, faster
 ```
 
-The drone takes off by itself in room_world, flies a 5 × 3 m rectangle, lands, and
-everything stops. The CSV files appear here, in
+The drone takes off by itself in room_world, flies twice round a 2.5 × 1.3 m
+rectangle, lands, and everything stops. The CSV files appear here, in
 `project/logs/measurements/sweep_depth/`.
 
 No radio, no keyboard, no real drone. Everything runs inside the dev container
@@ -119,10 +119,19 @@ Sends goals to the mission action servers one after the other:
 
 ```
 Takeoff to 1.2 m
-forward 5 m → turn right 90° → forward 3 m → turn right 90°
-→ forward 5 m → turn right 90° → forward 3 m → turn right 90°
+2 laps of: forward 2.5 m → turn right 90° → forward 1.3 m → turn right 90°
+        → forward 2.5 m → turn right 90° → forward 1.3 m → turn right 90°
 Land (always, even if a step failed)
 ```
+
+The sizes are parameters (`length`, `width`, `laps`). The defaults keep the route on
+carpet in the corner by the spawn point (x −3.57 to −1.07, y 2.32 to 3.62).
+**The route must not cross a table.** The flow sensor reads nothing over the white
+tables, so the estimate stops there while the drone flies on, overshoots, and in
+the walled room hits a wall. That is what happened to the first flight in the new
+room (9 Dec, the old 5 × 3 m route): it flew 8.3 m instead of 5 m and landed against
+the +x wall. `drone_bringup/test/test_room_routes.py` checks the route against the
+tables in `room_world_surfaces.yaml`.
 
 The sweep only works while the drone moves forward (it needs two views from
 different places), so only the four straight sides produce depth data. Takeoff and
@@ -165,7 +174,7 @@ does three things:
 3. **Adds every pair to a running total.** When the launch stops, it writes the total
    to `<name>_<date>_summary.csv` and prints it in the log:
    ```
-   127 frames: RMSE 0.805 m (near 0.457, mid 0.698, far 1.293), median error 0.115, coverage 0.149. Rows: …
+   201 frames: RMSE 0.672 m (near 0.345, mid 0.555, far 1.892), median error 0.102, coverage 0.303. Rows: …
    ```
 
 `name` is `circuit_` plus the world's name, e.g. `circuit_room_world`. `date` is the
@@ -181,7 +190,7 @@ new files and old ones are never overwritten.
 
 ---
 
-## 4. Timing: why there are about 1.6 rows per second
+## 4. Timing: why there are about 2 rows per second
 
 Three rates meet:
 
@@ -193,8 +202,9 @@ Three rates meet:
 
 A row needs a sweep map **and** a true map with the same stamp. The sweep picks the
 newest picture whenever it's free, which is a twin only part of the time. So only a
-fraction of the true maps find a partner: in the example flight, 127 rows in about
-81 s of sim time.
+fraction of the true maps find a partner: in the example flight
+(`circuit_room_world_20261209-160347`), 201 rows in about 108 s of sim time, 1.9 per
+second.
 
 Everything uses **sim time** (`use_sim_time`): stamps come from Gazebo's clock, so
 the pairing is exact even if the sim runs slower than real time.
@@ -238,9 +248,13 @@ circuit_room_world_<YYYYmmdd-HHMMSS>_summary.csv    one row, the whole flight
 ```
 
 Check that the run is usable:
-- the log line at the end shows about 120+ frames
-- `compared_px` in the summary is in the hundreds of thousands (0 = the sweep never
-  ran)
+- the log line at the end shows about 200 frames (the 9 Dec flight: 201)
+- `compared_px` in the summary is in the millions (9 Dec: 3.5 million; 0 = the sweep
+  never ran)
+- the CSV has **8 stretches** of rows with `answered > 0`, one per side (2 laps × 4).
+  Fewer means the flight stopped early: look for `FAILED` in the log
+- no row has `coverage = nan` while flying. That means nothing within 0.35–8 m was in
+  view: the camera was against a wall
 - there is a `_summary.csv`. If it's missing, the launch was killed instead of
   stopped (`kill -9`, closed container) and only the per-picture file exists.
 
@@ -254,9 +268,10 @@ If something hangs, `make sim-stop` stops every sim process in the container.
   ideal lens. The real FPV camera (analog, uncalibrated, fisheye) will do worse.
 - **The camera's position is the sim's.** 13 cm forward in the sim, 7 cm on the real
   drone (section 3).
-- **The world has no walls.** room_world is a floor with furniture; above the
-  furniture there's nothing within 50 m. Much of each picture has no true distance,
-  which inflates `no_truth_px`.
+- **The room changed on 9 Dec 2026.** Until then room_world had no walls: above the
+  furniture there was nothing within 50 m, which inflated `no_truth_px`. The new
+  room is 10 × 10 m with walls, smaller, and its furniture moved, so CSVs from
+  before 9 Dec can't be compared with later ones.
 - **Odometry comes from the estimator**, fed by a simulated flow sensor whose noise
   is set in `drone_bringup/config/sim.yaml` (`flow_noise`, still a placeholder until
   bench data). Its `seed: -1` gives different noise every run, so two flights of the

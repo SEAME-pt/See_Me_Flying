@@ -1,0 +1,40 @@
+{
+  "kind": "measurements",
+  "name": "msp_bench",
+  "date": "2026-12-10T04:00:43+00:00",
+  "host": "seame-10",
+  "commit": "de09aaf3bdf1b1cc8878e6785e872d2adb38320e",
+  "commit_short": "de09aaf",
+  "commit_subject": "Merge remote-tracking branch 'origin/main' into feature/colision_application_SIM_2_DRONE",
+  "branch": "feature/colision_application_SIM_2_DRONE",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/CMakeLists.txt",
+    "project/ros2/src/drone_bringup/launch/circuit_sweep.launch.py",
+    "project/ros2/src/drone_bringup/launch/sim.launch.py",
+    "project/ros2/src/drone_bringup/package.xml",
+    "project/ros2/src/drone_bringup/test/test_launch_files.py",
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py",
+    "project/ros2/src/drone_bringup/worlds/room_world_surfaces.yaml",
+    "project/ros2/src/drone_mission/drone_mission/circuit_flight.py",
+    "project/ros2/src/drone_sim/test/test_depth.py",
+    "project/ros2/src/drone_sim/test/test_floor_map.py",
+    "project/ros2/src/drone_bringup/launch/drone_sweep.launch.py",
+    "project/ros2/src/drone_bringup/test/test_room_routes.py"
+  ],
+  "uncommitted_other": [
+    ".gitignore",
+    "Makefile",
+    "project/scripts/stop_sim.sh"
+  ],
+  "note": "bench, esp-link AP, after ELRS resolder, props off",
+  "tool": "project/telemetry/msp_bench.py",
+  "args": [
+    "--logbook",
+    "bench, esp-link AP, after ELRS resolder, props off",
+    "--expect",
+    "gyro,acc,opflow"
+  ],
+  "machine": "seame-10",
+  "link": "tcp://192.168.4.1:23",
+  "bench_run_id": "0db7e415"
+}
