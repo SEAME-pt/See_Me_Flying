@@ -1,0 +1,19 @@
+{
+  "kind": "sim_sensors",
+  "name": null,
+  "date": "2026-12-10T15:25:00+00:00",
+  "host": "seame-5",
+  "commit": "4327a11668325c78566d7501d5df60b16739e93e",
+  "commit_short": "4327a11",
+  "commit_subject": "Merge pull request #309 from SEAME-pt/feature/spinning-props",
+  "branch": "sim_brook_physics",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/models/x3/model.sdf",
+    "project/ros2/src/drone_bringup/test/test_worlds.py",
+    "project/ros2/src/drone_bringup/worlds/outdoor_field.sdf",
+    "project/ros2/src/drone_bringup/worlds/room_world.sdf"
+  ],
+  "uncommitted_other": [
+    "drone_physics_change.py"
+  ]
+}

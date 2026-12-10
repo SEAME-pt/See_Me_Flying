@@ -13,7 +13,9 @@ The worlds checked:
 In each world:
 - the physics system is loaded (without it nothing moves);
 - exactly one model has a velocity controller on the topics gz_bridge.yaml
-  sends to (/X3/gazebo/command/twist and /X3/enable): that is the drone;
+  sends to (/X3/gazebo/command/twist and /X3/enable): that is the drone. Its
+  plugins are on its <include> or, for our own models (model://x3), in the
+  model's .sdf;
 - the drone publishes odometry on the topic gz_bridge.yaml reads, which becomes
   /X3/odom for fc_bridge and /sim/ground_truth for the tests;
 - the drone starts on the ground, as the mission and the flight test expect,
@@ -108,6 +110,23 @@ def model_sdf(model_dir):
     return model_dir / sdf if sdf else None
 
 
+def plugins_of(element):
+    """
+    Return the plugins of a <model> or <include>.
+
+    An <include> of one of our models (model://...) also brings the plugins in
+    that model's .sdf: models/x3 carries its own motors and velocity controller.
+    """
+    plugins = element.findall('plugin')
+    uri = text(element, 'uri', '') if element.tag == 'include' else ''
+    if uri.startswith('model://'):
+        sdf = model_sdf(MODELS_DIR / uri[len('model://'):].split('/')[0])
+        model = ElementTree.parse(sdf).getroot().find('model') if sdf and sdf.is_file() else None
+        if model is not None:
+            plugins += model.findall('plugin')
+    return plugins
+
+
 def velocity_topics(plugin):
     """Return (twist, enable) topics of a MulticopterVelocityControl plugin."""
     namespace = text(plugin, 'robotNamespace', '')
@@ -191,7 +210,7 @@ def the_drone(world, bridge):
     """Return the <model> or <include> whose velocity controller takes our commands."""
     found = []
     for element in models_in(world.element):
-        for plugin in element.findall('plugin'):
+        for plugin in plugins_of(element):
             if kind(plugin) == 'MulticopterVelocityControl':
                 twist, _ = velocity_topics(plugin)
                 if twist in bridge['twist']:
@@ -226,7 +245,7 @@ def test_drone_takes_our_commands(world, bridge):
 
 def test_drone_publishes_the_odometry_we_read(world, bridge):
     element, _ = the_drone(world, bridge)
-    odometry = [p for p in element.findall('plugin') if kind(p) == 'OdometryPublisher']
+    odometry = [p for p in plugins_of(element) if kind(p) == 'OdometryPublisher']
     assert odometry, (f'{world.path.name}: the drone has no OdometryPublisher, so no '
                       '/X3/odom: fc_bridge would never see it move')
     topic = text(odometry[0], 'odom_topic')
