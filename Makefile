@@ -115,6 +115,18 @@ dashboard: ## Lichtblick on http://localhost:8080 (stack needs foxglove:=true)
 
 BENCH := python3 project/telemetry/msp_bench.py
 
+# Own ROS domain, like sim-dashboard: teammates' stacks on domain 6 can't mix in.
+DRONE_DOMAIN ?= 61
+drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lichtblick + a bag [ARGS="rc_override:=true"] [CAMERA_DEVICE=/dev/videoN]
+	@echo "Grafana: http://localhost:3000   Lichtblick: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
+	@echo "Bags: project/logs/measurements/flights/"
+	@echo "To join (make shell): export ROS_DOMAIN_ID=$(DRONE_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
+	$(COMPOSE) exec -e ROS_DOMAIN_ID=$(DRONE_DOMAIN) -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+		$(if $(CAMERA_DEVICE),-e CAMERA_DEVICE=$(CAMERA_DEVICE)) \
+		$(SERVICE) bash -c 'cd ~/ros2_ws && \
+		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
+		ros2 launch drone_bringup drone.launch.py $(ARGS)'
+
 bench: ## Full MSP bench, PROPS OFF: make bench NOTE="where, setup" [ARGS="--serial /dev/ttyUSB0"]
 	@test -n "$(NOTE)" || { echo 'Say the conditions: make bench NOTE="bench, Pi USB bridge, radio off"'; exit 2; }
 	$(BENCH) --logbook "$(NOTE)" $(ARGS)
@@ -154,7 +166,5 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
 	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
-	bench wifi-rtt capture bench-mtf bench-mtf-summary \
+	drone bench wifi-rtt capture bench-mtf bench-mtf-summary \
 	bench-rc bench-armed motor-music thrust-ramp
-	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
-	bench wifi-rtt capture \

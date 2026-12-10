@@ -104,6 +104,8 @@ First prove the ground side without the drone, then power the drone and lock the
 
 **Bench safety:** propellers off, VTX antenna attached before plugging in the LiPo, drone stays on the bench. Unplug the LiPo when done; the VTX heats up fast when not flying.
 
+With the drone, `make drone` starts `usb_cam` itself: it finds the receiver by its name ("USB Video"), so the `/dev/videoN` number doesn't matter, and sends the picture to the Lichtblick dashboard. The steps below run the receiver on its own, without the drone stack.
+
 1. Start the camera driver (terminal 1, inside the container: `make shell`):
 
    ```bash

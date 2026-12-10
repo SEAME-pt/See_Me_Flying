@@ -244,6 +244,7 @@ Run everything from the repo root. `make` (or `make help`) lists all commands. N
 | `make sim-keyboard`, `make sim-joy` | Build, then Gazebo with the keyboard or the RadioMaster; both ask for the camera |
 | `make test`, `make sim-test` | All tests like CI / the headless Gazebo flight test; results in `project/logs/` |
 | `make monitor` | Grafana dashboard on http://localhost:3000 |
+| `make drone` | Real drone: fc_bridge, FPV video, Grafana, Lichtblick and a bag of the session |
 | `make bench`, `make wifi-rtt`, `make capture`, `make bench-rc`, `make bench-armed`, `make motor-music` | Real drone, props off |
 
 ### Start
@@ -303,6 +304,13 @@ make sim-test   # full headless Gazebo flight, like the nightly job (~2 min): pr
 Commit the run folder and `history.csv` with the code it tested. How to read the results: [Logs](project/logs/README.md).
 
 ### Real drone (laptop on the drone's Wi-Fi)
+
+```bash
+make drone                               # fc_bridge (listen-only), FPV video, Grafana, Lichtblick, a bag
+make drone ARGS="rc_override:=true"      # ROS setpoints reach INAV while SA is on
+```
+
+`make drone` runs on its own ROS domain (61, localhost only); to use `ros2 topic` or `rqt_graph` in a `make shell`, first run the `export` line it prints. It finds the FPV receiver by name ("USB Video"), or takes `CAMERA_DEVICE=/dev/videoN`; without the receiver it runs with no video. Bags go to `project/logs/measurements/flights/`; open the `.mcap` in Lichtblick to replay one.
 
 > **Props off** for the bench runs. They are interactive: they tell you what to do with the radio.
 
