@@ -34,6 +34,10 @@ DRONES = ['x3', 'brook']
 # (drone_sim) gets fc_bridge's Twist here and passes Gazebo what INAV would fly.
 INAV_PARAMS = 'inav_model.yaml'
 INAV_COMMAND = '/sim/inav/command'
+# inav:= (drone:=brook only). Not a launch `choices` list, checked in setup()
+# instead: test_launch_files tries every combination of choices, and one more
+# argument doubles them (past its time limit).
+INAV_SETTINGS = ['ros', 'today']
 
 # camera:=follow. The window loads before the drone is in its scene, so its config
 # cannot start following (offset and smoothing do come from follow.config).
@@ -105,6 +109,8 @@ def setup(context):
         raise RuntimeError(f'msp:={msp}: give host:port (e.g. 127.0.0.1:5760), '
                            'with backend:=inav only')
     radio = arg('radio') == 'true'
+    if arg('inav') not in INAV_SETTINGS:
+        raise RuntimeError(f"inav:={arg('inav')}: give one of {', '.join(INAV_SETTINGS)}")
     source = arg('source')
     foxglove = arg('foxglove') == 'true'
     check_before_starting(sim, foxglove)
@@ -356,11 +362,12 @@ def generate_launch_description():
                               description='Sim only. x3: the X3 (models/x3). brook: our '
                               "drone's size, weight and thrust, flown by its INAV "
                               '(airframes/brook), in worlds that include model://x3'),
-        DeclareLaunchArgument('inav', default_value='ros', choices=['ros', 'today'],
+        DeclareLaunchArgument('inav', default_value='ros',
                               description='Sim, drone:=brook only: which INAV settings. '
                               "ros: the drone's diff all plus INAV_for_ROS_flight.txt, what "
                               "our stack needs. today: the drone's diff all alone, as it "
                               'is set up now (the mission cannot take off to 1.2 m)'),
+        # (checked in setup(): INAV_SETTINGS)
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),

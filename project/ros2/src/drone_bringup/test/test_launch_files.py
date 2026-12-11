@@ -373,6 +373,12 @@ def test_inav_today_leaves_the_proposal_out():
     assert values(started(launch(drone='brook', inav='today'))['inav_model'])['proposal'] is False
 
 
+def test_inav_refuses_other_settings():
+    # inav:= has no `choices` (see INAV_SETTINGS in sim.launch.py), so check it here.
+    with pytest.raises(RuntimeError, match='inav:=yesterday'):
+        launch(drone='brook', inav='yesterday')
+
+
 def test_with_inav_the_command_goes_through_it():
     # fc_bridge -> link_model -> inav_model -> Gazebo (gz_twist_topic, its default).
     nodes = started(launch(drone='brook'))
