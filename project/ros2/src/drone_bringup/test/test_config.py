@@ -7,6 +7,7 @@ compares the main values to make sure that they are consistnet with each other.
 this file checks:
 - the mission climb speed is the same as the drone climb speed limit.
 - the safety timeout is the same as the drone setpoint timeout.
+- the sim's INAV (inav_model) reads fc_bridge's sticks with fc_bridge's full speeds and timeout.
 - checks that the speed requested is within the drone speed limit.
 - checks that the heights are within the rangefinder limits.
 - checks that the demo height is within the rangefinder limits.
@@ -48,6 +49,15 @@ def test_mission_climb_speed_equals_fc_limit(cfg, fc):
 
 def test_safety_timeout_equals_fc_timeout(cfg, fc):
     assert cfg['safety_manager']['source_timeout_s'] == fc['setpoint_timeout_s']
+
+
+@pytest.mark.parametrize('key', ['max_speed_xy', 'max_speed_z', 'max_yaw_rate',
+                                 'setpoint_timeout_s'])
+def test_inav_model_reads_the_sticks_fc_bridge_sends(cfg, fc, key):
+    # fc_bridge sends full stick at its max_speed_*; INAV in the sim must turn the
+    # Twist into the same sticks, and time out when fc_bridge does.
+    assert cfg['inav_model'][key] == fc[key], (
+        f'inav_model.{key} = {cfg["inav_model"][key]} must equal fc_bridge.{key} = {fc[key]}')
 
 
 @pytest.mark.parametrize('node, key, fc_key', [

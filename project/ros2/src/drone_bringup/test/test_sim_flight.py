@@ -9,7 +9,8 @@ check uses Gazebo's ground truth (/sim/ground_truth), not the drone's own estima
   2 on the ground at the start   6 a Goto asking for 2 m/s is capped at max_speed_xy
   3 takeoff to target_h          7 land; the mission disarms
   4 hover 10 s with little drift 8 the mission node dies mid-Goto: fc_bridge stops the
-                                   drone; then it is landed by hand on cmd/manual
+                                   drone; then it is landed by hand on cmd/manual (flown
+                                   by INAV, it comes down by itself, as the real drone does)
 Speeds are watched for the whole flight: never above the fc_bridge limits.
 The steps share one flight, so after a failed step the rest are skipped.
 
@@ -55,6 +56,8 @@ LINK = os.environ.get('SIM_LINK', 'true')
 # Which airframe, like sim.launch.py's drone:=, x3 by default. SIM_DRONE=brook
 # (make sim-test DRONE=brook): our drone's size, weight and thrust.
 DRONE = os.environ.get('SIM_DRONE', 'x3')
+# The airframe flies through INAV (sim.launch.py starts inav_model for it).
+INAV = os.path.isfile(os.path.join(SHARE, 'airframes', DRONE, 'inav_model.yaml'))
 with open(os.path.join(SHARE, 'config', 'sim.yaml')) as f:
     CONFIG = {node: v['ros__parameters'] for node, v in yaml.safe_load(f).items()}
 FC = CONFIG['fc_bridge']
@@ -411,7 +414,11 @@ class TestSimFlight(unittest.TestCase):
         self.assertGreater(self.speed(), 0.2, 'not moving before the kill')
 
         # The mission crashes mid-Goto: no more setpoints. fc_bridge must time out
-        # (setpoint_timeout_s) and send zero, and the drone must stop and hover.
+        # (setpoint_timeout_s) and the drone must stop. The X3: fc_bridge sends zero,
+        # Gazebo's velocity control brakes at once, and it hovers. Flown by INAV:
+        # fc_bridge sends centred sticks with the throttle at 1000, as on the real
+        # drone. INAV brakes to a point 1.2 s of speed further on
+        # (nav_mc_pos_deceleration_time), holds it, and comes down to the ground.
         pids = [pid for pid, cmd in started_here().items() if 'lib/drone_mission/mission' in cmd]
         self.assertEqual(len(pids), 1, f'mission processes found: {pids}')
         os.kill(pids[0], signal.SIGKILL)
@@ -421,16 +428,25 @@ class TestSimFlight(unittest.TestCase):
                                   30.0))
         stopped_after = self.sim_now() - killed
         coasted = math.hypot(*self.moved(at_kill)[:2])
-        # fc_bridge waits setpoint_timeout_s, then the X3's velocity control brakes.
-        limit = FC['setpoint_timeout_s'] + 1.0
+        limit = FC['setpoint_timeout_s'] + (3.0 if INAV else 1.0)
+        max_coast = 0.7 if INAV else 0.5
         print(f'mission killed: stopped after {stopped_after:.2f} s of sim time '
-              f'(limit {limit:.1f} s), coasted {coasted:.3f} m')
+              f'(limit {limit:.1f} s), coasted {coasted:.3f} m (limit {max_coast} m)')
         self.assertLess(stopped_after, limit, 'did not stop in time')
-        self.assertLess(coasted, 0.5, 'coasted too far')
+        self.assertLess(coasted, max_coast, 'coasted too far')
         self.assertTrue(self.wait(lambda: not self.status.following_setpoints, 5.0))
-        self.sleep_sim(3.0)
-        self.assertLess(self.speed(), 0.05, 'drifting off')
-        self.assertAlmostEqual(self.pose()[2], z, delta=0.1, msg='lost height')
+        if INAV:
+            # 1.2 m at the climb rate (0.3 m/s) is 4 s, after INAV eases into it.
+            self.assertTrue(self.wait(lambda: self.pose()[2] < self.ground_z + 0.03
+                                      or self.sim_now() > killed + 10.0, 60.0))
+            print(f'came down by itself {self.sim_now() - killed:.1f} s after the kill, '
+                  f'{math.hypot(*self.moved(at_kill)[:2]):.3f} m from where it was killed')
+            self.assertLess(self.pose()[2], self.ground_z + 0.03, 'did not come down')
+            self.assertLess(self.speed(), 0.05, 'drifting off')
+        else:
+            self.sleep_sim(3.0)
+            self.assertLess(self.speed(), 0.05, 'drifting off')
+            self.assertAlmostEqual(self.pose()[2], z, delta=0.1, msg='lost height')
 
         # Landed by hand: descend on cmd/manual, as an operator would, until it has
         # been down for 1 s, then disarm.

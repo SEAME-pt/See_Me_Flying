@@ -53,6 +53,8 @@ LINK = os.environ.get('SIM_LINK', 'true')
 # Which airframe, like sim.launch.py's drone:=, x3 by default. SIM_DRONE=brook
 # (make sim-test DRONE=brook): our drone's size, weight and thrust.
 DRONE = os.environ.get('SIM_DRONE', 'x3')
+# The airframe flies through INAV (sim.launch.py starts inav_model for it).
+INAV = os.path.isfile(os.path.join(SHARE, 'airframes', DRONE, 'inav_model.yaml'))
 PASS_SPEED = 0.3     # m/s, the 4 m pass
 STEADY = 0.03        # m/s: flow is judged only while the true speed is this close to it
 LANE_Y = 2.3         # m, room_world: a carpet lane from the -x wall to x 3, between the
@@ -294,6 +296,10 @@ class TestSimSensors(unittest.TestCase):
 
     @step
     def test_6_creep_1cm(self):
+        if INAV:
+            # 1 cm/s is a stick 10 us off centre: inside INAV's deadbands (deadband 2
+            # + pos_hold_deadband 10), so the drone, like the real one, does not move.
+            self.skipTest(f'drone:={DRONE} flies through INAV, which ignores under 1.3 cm/s')
         self.creep(0.01, 60.0, 'creep_1cm')
 
     @step

@@ -8,6 +8,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     ExecuteProcess,
     IncludeLaunchDescription,
+    LogInfo,
     OpaqueFunction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -25,12 +26,14 @@ PACKAGES = ['ros_gz_sim', 'ros_gz_bridge', 'drone_fc_bridge', 'drone_safety', 'd
 REAL_PACKAGES = ['drone_fc_bridge', 'drone_safety', 'drone_mission', 'drone_monitoring']
 DASHBOARD_PACKAGES = ['foxglove_bridge', 'drone_dashboard', 'image_transport']   # foxglove:=true
 
-# camera:=follow. The window loads before the drone is in its scene, so its config
-# cannot start following (offset and smoothing do come from follow.config).
-# Ask the window to follow x3 (the drone in every world) once it answers.
-FOLLOW_DRONE = ('until gz service -s /gui/follow --reqtype gz.msgs.StringMsg '
-                '--reptype gz.msgs.Boolean --timeout 1000 --req \'data: "x3"\' '
-                '| grep -q true; do sleep 1; done')
+# drone:= (sim only). x3: models/x3, the X3 as it has always flown. Any other
+# name: airframes/<name>/x3, a model also called x3 (same links, joints and
+# topics), which Gazebo finds first. brook: our drone's size, weight and thrust.
+DRONES = ['x3', 'brook']
+# An airframe with this file flies through INAV, like the real drone: inav_model
+# (drone_sim) gets fc_bridge's Twist here and passes Gazebo what INAV would fly.
+INAV_PARAMS = 'inav_model.yaml'
+INAV_COMMAND = '/sim/inav/command'
 
 # camera:=follow. The window loads before the drone is in its scene, so its config
 # cannot start following (offset and smoothing do come from follow.config).
@@ -75,6 +78,24 @@ def check_before_starting(sim, foxglove):
                            'would share topics. Stop it first: pkill -f "gz sim"')
 
 
+def check_world_flies(world, drone):
+    """
+    Refuse a world whose drone drone:= can't replace.
+
+    Only worlds that include model://x3 get the airframe; wall_world.sdf has
+    Fuel's X3 directly and would fly the X3 without a word.
+    """
+    try:
+        with open(world) as f:
+            ours = 'model://x3' in f.read()
+    except OSError:
+        ours = False      # Gazebo's own worlds, or a name gz sim resolves itself
+    if not ours:
+        raise RuntimeError(f'drone:={drone} needs a world that includes model://x3, and '
+                           f'{world} does not: it would fly the X3. Use one of ours, '
+                           'e.g. room_world.sdf, or drone:=x3')
+
+
 def setup(context):
     def arg(name):
         return LaunchConfiguration(name).perform(context)
@@ -102,11 +123,23 @@ def setup(context):
     radio_arms = radio or not sim
 
     actions = []
+    inav = False      # drone:= flies through INAV (inav_model): decided below
     if sim:
         share = get_package_share_directory('drone_bringup')
         # model://grass_ground, model://textured_floor, ... live in our package
         actions.append(AppendEnvironmentVariable(
             'GZ_SIM_RESOURCE_PATH', os.path.join(share, 'models')))
+        # drone:=brook: airframes/brook goes first, so the worlds' model://x3 is
+        # airframes/brook/x3 (Gazebo takes the first folder that has it).
+        drone = arg('drone')
+        airframe = os.path.join(share, 'models' if drone == 'x3' else 'airframes/' + drone)
+        if drone != 'x3':
+            actions.append(AppendEnvironmentVariable(
+                'GZ_SIM_RESOURCE_PATH', airframe, prepend=True))
+        inav_params = os.path.join(airframe, INAV_PARAMS)
+        inav = drone != 'x3' and os.path.isfile(inav_params)
+        actions.append(LogInfo(msg=f'drone:={drone}: {os.path.join(airframe, "x3")}'
+                               + (', flown by INAV (inav_model)' if inav else '')))
         # A bare name that exists in our worlds/ wins; otherwise pass it through
         # (full paths and Gazebo's own worlds, like multicopter_velocity_control.sdf)
         world = arg('world')
@@ -118,6 +151,8 @@ def setup(context):
         surfaces = surfaces if os.path.exists(surfaces) else ''
         if os.path.isfile(ours):
             world = ours
+        if drone != 'x3':
+            check_world_flies(world, drone)
         # The server (-s) and the window (-g) run as two processes. In one process
         # the window and the server's FPV camera rendering deadlock on software
         # rendering (llvmpipe, the dev container): Gazebo hangs and shows nothing.
@@ -173,12 +208,26 @@ def setup(context):
         if link:
             actions.append(Node(
                 package='drone_sim', executable='link_model',
-                parameters=[params, clock], output='screen',
+                parameters=[params, clock] + ([{'gz_twist_topic': INAV_COMMAND}] if inav else []),
+                output='screen',
+            ))
+        # INAV between fc_bridge (or link_model) and Gazebo's velocity controller:
+        # the sticks, the modes and settings of the airframe's INAV (its diff all
+        # files, named in inav_model.yaml), and what fc_bridge does on a timeout.
+        if inav:
+            actions.append(Node(
+                package='drone_sim', executable='inav_model',
+                parameters=[params, inav_params, clock,
+                            {'airframe_dir': airframe, 'command_topic': INAV_COMMAND,
+                             'proposal': arg('inav') == 'ros'}],
+                output='screen',
             ))
 
     bridge = {'backend': arg('backend'), 'armed_at_start': not radio_arms}
     if link:
         bridge['gz_twist_topic'] = '/sim/onboard/command'   # link_model passes it on
+    elif inav:
+        bridge['gz_twist_topic'] = INAV_COMMAND
     actions.append(Node(
         package='drone_fc_bridge', executable='fc_bridge', output='screen',
         parameters=[params, clock, bridge]
@@ -303,6 +352,15 @@ def generate_launch_description():
                               description="Sim only. true: the real Wi-Fi link's rate and "
                               'delay between the drone and ROS (link_model). '
                               'false: everything at 50 Hz, instantly'),
+        DeclareLaunchArgument('drone', default_value='x3', choices=DRONES,
+                              description='Sim only. x3: the X3 (models/x3). brook: our '
+                              "drone's size, weight and thrust, flown by its INAV "
+                              '(airframes/brook), in worlds that include model://x3'),
+        DeclareLaunchArgument('inav', default_value='ros', choices=['ros', 'today'],
+                              description='Sim, drone:=brook only: which INAV settings. '
+                              "ros: the drone's diff all plus INAV_for_ROS_flight.txt, what "
+                              "our stack needs. today: the drone's diff all alone, as it "
+                              'is set up now (the mission cannot take off to 1.2 m)'),
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),
