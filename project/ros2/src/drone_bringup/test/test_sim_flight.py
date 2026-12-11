@@ -52,6 +52,9 @@ SHARE = get_package_share_directory('drone_bringup')
 # Through link_model, the Wi-Fi link's rate and delay, like sim.launch.py by
 # default. SIM_LINK=false (make sim-test LINK=false): everything instantly.
 LINK = os.environ.get('SIM_LINK', 'true')
+# Which airframe, like sim.launch.py's drone:=, x3 by default. SIM_DRONE=brook
+# (make sim-test DRONE=brook): our drone's size, weight and thrust.
+DRONE = os.environ.get('SIM_DRONE', 'x3')
 with open(os.path.join(SHARE, 'config', 'sim.yaml')) as f:
     CONFIG = {node: v['ros__parameters'] for node, v in yaml.safe_load(f).items()}
 FC = CONFIG['fc_bridge']
@@ -66,7 +69,7 @@ def generate_test_description():
     sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(SHARE, 'launch', 'sim.launch.py')),
         launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission',
-                          'link': LINK}.items())
+                          'link': LINK, 'drone': DRONE}.items())
     return launch.LaunchDescription([sim, launch_testing.actions.ReadyToTest()])
 
 

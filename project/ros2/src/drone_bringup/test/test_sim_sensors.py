@@ -50,6 +50,9 @@ SHARE = get_package_share_directory('drone_bringup')
 # Through link_model, the Wi-Fi link's rate and delay, like sim.launch.py by
 # default. SIM_LINK=false (make sim-test LINK=false): everything instantly.
 LINK = os.environ.get('SIM_LINK', 'true')
+# Which airframe, like sim.launch.py's drone:=, x3 by default. SIM_DRONE=brook
+# (make sim-test DRONE=brook): our drone's size, weight and thrust.
+DRONE = os.environ.get('SIM_DRONE', 'x3')
 PASS_SPEED = 0.3     # m/s, the 4 m pass
 STEADY = 0.03        # m/s: flow is judged only while the true speed is this close to it
 LANE_Y = 2.3         # m, room_world: a carpet lane from the -x wall to x 3, between the
@@ -70,7 +73,7 @@ def generate_test_description():
     sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(SHARE, 'launch', 'sim.launch.py')),
         launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission',
-                          'link': LINK}.items())
+                          'link': LINK, 'drone': DRONE}.items())
     return launch.LaunchDescription([sim, launch_testing.actions.ReadyToTest()])
 
 
