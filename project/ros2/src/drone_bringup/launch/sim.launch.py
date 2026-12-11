@@ -8,6 +8,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     ExecuteProcess,
     IncludeLaunchDescription,
+    LogInfo,
     OpaqueFunction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -25,12 +26,10 @@ PACKAGES = ['ros_gz_sim', 'ros_gz_bridge', 'drone_fc_bridge', 'drone_safety', 'd
 REAL_PACKAGES = ['drone_fc_bridge', 'drone_safety', 'drone_mission', 'drone_monitoring']
 DASHBOARD_PACKAGES = ['foxglove_bridge', 'drone_dashboard', 'image_transport']   # foxglove:=true
 
-# camera:=follow. The window loads before the drone is in its scene, so its config
-# cannot start following (offset and smoothing do come from follow.config).
-# Ask the window to follow x3 (the drone in every world) once it answers.
-FOLLOW_DRONE = ('until gz service -s /gui/follow --reqtype gz.msgs.StringMsg '
-                '--reptype gz.msgs.Boolean --timeout 1000 --req \'data: "x3"\' '
-                '| grep -q true; do sleep 1; done')
+# drone:= (sim only). x3: models/x3, the X3 as it has always flown. Any other
+# name: airframes/<name>/x3, a model also called x3 (same links, joints and
+# topics), which Gazebo finds first. brook: our drone's size, weight and thrust.
+DRONES = ['x3', 'brook']
 
 # camera:=follow. The window loads before the drone is in its scene, so its config
 # cannot start following (offset and smoothing do come from follow.config).
@@ -75,6 +74,24 @@ def check_before_starting(sim, foxglove):
                            'would share topics. Stop it first: pkill -f "gz sim"')
 
 
+def check_world_flies(world, drone):
+    """
+    Refuse a world whose drone drone:= can't replace.
+
+    Only worlds that include model://x3 get the airframe; wall_world.sdf has
+    Fuel's X3 directly and would fly the X3 without a word.
+    """
+    try:
+        with open(world) as f:
+            ours = 'model://x3' in f.read()
+    except OSError:
+        ours = False      # Gazebo's own worlds, or a name gz sim resolves itself
+    if not ours:
+        raise RuntimeError(f'drone:={drone} needs a world that includes model://x3, and '
+                           f'{world} does not: it would fly the X3. Use one of ours, '
+                           'e.g. room_world.sdf, or drone:=x3')
+
+
 def setup(context):
     def arg(name):
         return LaunchConfiguration(name).perform(context)
@@ -107,6 +124,14 @@ def setup(context):
         # model://grass_ground, model://textured_floor, ... live in our package
         actions.append(AppendEnvironmentVariable(
             'GZ_SIM_RESOURCE_PATH', os.path.join(share, 'models')))
+        # drone:=brook: airframes/brook goes first, so the worlds' model://x3 is
+        # airframes/brook/x3 (Gazebo takes the first folder that has it).
+        drone = arg('drone')
+        airframe = os.path.join(share, 'models' if drone == 'x3' else 'airframes/' + drone)
+        if drone != 'x3':
+            actions.append(AppendEnvironmentVariable(
+                'GZ_SIM_RESOURCE_PATH', airframe, prepend=True))
+        actions.append(LogInfo(msg=f'drone:={drone}: {os.path.join(airframe, "x3")}'))
         # A bare name that exists in our worlds/ wins; otherwise pass it through
         # (full paths and Gazebo's own worlds, like multicopter_velocity_control.sdf)
         world = arg('world')
@@ -118,6 +143,8 @@ def setup(context):
         surfaces = surfaces if os.path.exists(surfaces) else ''
         if os.path.isfile(ours):
             world = ours
+        if drone != 'x3':
+            check_world_flies(world, drone)
         # The server (-s) and the window (-g) run as two processes. In one process
         # the window and the server's FPV camera rendering deadlock on software
         # rendering (llvmpipe, the dev container): Gazebo hangs and shows nothing.
@@ -303,6 +330,10 @@ def generate_launch_description():
                               description="Sim only. true: the real Wi-Fi link's rate and "
                               'delay between the drone and ROS (link_model). '
                               'false: everything at 50 Hz, instantly'),
+        DeclareLaunchArgument('drone', default_value='x3', choices=DRONES,
+                              description='Sim only. x3: the X3 (models/x3). brook: our '
+                              "drone's size, weight and thrust (airframes/brook), in "
+                              'worlds that include model://x3'),
         # Everything else is decided once the arguments are known, and checked
         # before any process starts.
         OpaqueFunction(function=setup),
