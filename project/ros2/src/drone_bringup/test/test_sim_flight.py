@@ -65,6 +65,10 @@ MISSION = CONFIG['mission']
 TARGET_H = MISSION['target_h']
 SIDE = CONFIG['demo_flight']['side']    # the demo's square
 SPEED_MARGIN = 1.10                     # Gazebo's true speed may overshoot a command by 10 %
+if INAV:
+    # INAV's velocity controller itself overshoots a full-stick speed by about 7 %
+    # (ros2 run drone_sim inav_response step), and Gazebo follows it.
+    SPEED_MARGIN = 1.15
 
 
 @pytest.mark.launch_test
@@ -145,9 +149,12 @@ class TestSimFlight(unittest.TestCase):
         cls.truth = cls.status = cls.range = cls.active = None
         cls.max_true = [0.0, 0.0, 0.0]          # whole flight: xy speed, |vz|, |yaw rate|
         cls.max_step = [0.0, 0.0, 0.0]          # the same, since reset_step_max()
-        cls.max_cmd = [0.0, 0.0, 0.0]           # what fc_bridge sent the X3
+        cls.max_cmd = [0.0, 0.0, 0.0]           # what fc_bridge sent the X3, or INAV
         cls.node.create_subscription(Odometry, '/sim/ground_truth', cls.on_truth, 10)
-        cls.node.create_subscription(Twist, '/X3/gazebo/command/twist', cls.on_cmd, 10)
+        # Flown by INAV, Gazebo's command is inav_model's (INAV's flight, steered);
+        # fc_bridge's Twist reaches INAV on /sim/inav/command (sim.launch.py).
+        sent = '/sim/inav/command' if INAV else '/X3/gazebo/command/twist'
+        cls.node.create_subscription(Twist, sent, cls.on_cmd, 10)
         cls.node.create_subscription(FcStatus, '/fc/status',
                                      lambda m: setattr(cls, 'status', m), 10)
         cls.node.create_subscription(Range, '/fc/range', lambda m: setattr(cls, 'range', m), 10)

@@ -593,15 +593,19 @@
                - velocityGain: pushes with velocityGain / mass x (command - velocity),
                  5 /s here (1.45 / 0.290 kg), inav_model.yaml's track_gain. The X3
                  has 0.34 /s: it eases into a new speed over ~3 s, INAV in ~0.5 s.
-               - attitude and rate gains: the X3's, which are torques, x this drone's
-                 inertia / the X3's (1/105 roll, 1/207 pitch, 1/173 yaw), so it tilts
-                 and turns as readily as the X3. Turning lags its command by inertia
-                 zz / rate gain z = 0.55 s: inav_model.yaml's yaw_lag.
+               - attitude and rate gains (torques): roll and pitch as stiff as a
+                 flight controller's angle loop, gain / inertia = 20^2 and 2 x 0.7 x 20
+                 (20 rad/s, damping 0.7). The X3's, scaled to this inertia (0.019 and
+                 0.0145), were so soft that the rotors' drag, acting 1.6 cm below the
+                 centre of mass, tilted the drone 3-4 deg forward in flight: it flew
+                 0.1 m/s faster than asked (0.66 m/s in the speed test). Yaw is the
+                 X3's scaled (1/173): turning lags its command by inertia zz / rate
+                 gain z = 0.55 s, inav_model.yaml's yaw_lag.
                - maximumLinearAcceleration: INAV's own limits, 6.9 m/s^2 sideways
                  (nav_mc_bank_angle 35 deg) and 4.9 up and down (half a g). -->
           <velocityGain>1.45 1.45 1.45</velocityGain>
-          <attitudeGain>0.01913 0.01451 0.000865</attitudeGain>
-          <angularRateGain>0.003826 0.002515 0.001038</angularRateGain>
+          <attitudeGain>0.1364 0.1364 0.000865</attitudeGain>
+          <angularRateGain>0.00955 0.00955 0.001038</angularRateGain>
           <maximumLinearAcceleration>6.9 6.9 4.9</maximumLinearAcceleration>
 
           <rotorConfiguration>

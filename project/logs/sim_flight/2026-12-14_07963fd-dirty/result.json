@@ -1,0 +1,55 @@
+{
+  "verdict": "FAILED",
+  "exit": 1,
+  "seconds": 100,
+  "link": true,
+  "drone": "brook",
+  "counts": {
+    "passed": 5,
+    "skipped": 2,
+    "failure": 1,
+    "error": 0
+  },
+  "steps": [
+    {
+      "name": "test_1_sim_comes_up",
+      "status": "passed",
+      "time": 7.147
+    },
+    {
+      "name": "test_2_on_the_ground_at_start",
+      "status": "passed",
+      "time": 0.0
+    },
+    {
+      "name": "test_3_takeoff",
+      "status": "passed",
+      "time": 5.723
+    },
+    {
+      "name": "test_4_hover_drift",
+      "status": "passed",
+      "time": 16.803
+    },
+    {
+      "name": "test_5_square",
+      "status": "passed",
+      "time": 36.355
+    },
+    {
+      "name": "test_6_speed_capped_at_the_limit",
+      "status": "failure",
+      "time": 4.8
+    },
+    {
+      "name": "test_7_land",
+      "status": "skipped",
+      "time": 0.0
+    },
+    {
+      "name": "test_8_mission_dies_and_the_drone_stops",
+      "status": "skipped",
+      "time": 0.0
+    }
+  ]
+}

@@ -193,7 +193,7 @@ See_Me_Flying/
     │       ├── drone_teleop/    radio_teleop (RadioMaster in the sim)
     │       └── drone_monitoring/ metrics_exporter
     ├── scripts/                 what the Makefile runs (sim, tests, bench, motor music, logbook)
-    │   └── ros2_tools/          arm_bounce.py, odom_yaw.py
+    │   └── ros2_tools/          arm_bounce.py, odom_yaw.py, bag_track.py
     ├── telemetry/               MSP tools for the ground computer, ESP12 setup guide
     │   ├── inav/                INAV firmware notes, MSP captures and rate runs
     │   ├── msp_dashboard/       C++ terminal dashboard + msp_gateway

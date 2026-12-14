@@ -32,6 +32,7 @@ from ament_index_python.packages import get_package_share_directory
 from drone_interfaces.action import Goto, Land, Takeoff
 from drone_interfaces.msg import OpticalFlow
 from drone_sim import checks
+from drone_sim.inav_model import cruise_speed, Settings
 from geometry_msgs.msg import TwistStamped
 import launch
 from launch.actions import IncludeLaunchDescription
@@ -60,6 +61,11 @@ STEADY = 0.03        # m/s: flow is judged only while the true speed is this clo
 LANE_Y = 2.3         # m, room_world: a carpet lane from the -x wall to x 3, between the
 #                      west north tables (y up to 1.85) and the north group (from 2.77)
 LANE_MARGIN = 0.2    # m, how far from the lane still counts as in it
+if INAV:
+    # A Goto ends 10 cm short while still moving, and INAV then brakes to a point
+    # 1.2 s of speed further on (nav_mc_pos_deceleration_time): ~0.25 m past.
+    # The carpet runs from y 1.85 to 2.77, so 0.3 still keeps off the tables.
+    LANE_MARGIN = 0.3
 TABLE_X = 1.53       # m, room_world: the middle of the centre large table (x 0.63 to 2.43)
 TABLE_CROSS = 1.7    # m to the right, by the estimate: from the lane, across that table
 #                      (y 1.26 to 0.06), and on to the carpet before the south group
@@ -77,6 +83,29 @@ def generate_test_description():
         launch_arguments={'headless': 'true', 'radio': 'false', 'source': 'mission',
                           'link': LINK, 'drone': DRONE}.items())
     return launch.LaunchDescription([sim, launch_testing.actions.ReadyToTest()])
+
+
+def inav_command(speed):
+    """
+    Return the forward command (m/s) that INAV flies at `speed`, for creeping.
+
+    INAV's stick deadbands (deadband, pos_hold_deadband) swallow the first
+    1-2 cm/s of a command: fc_bridge's 3 cm/s flies at about 1.3. A pilot
+    pushes the stick a little further; this finds how far, with the INAV
+    model and the airframe's own INAV files.
+    """
+    folder = os.path.join(SHARE, 'airframes', DRONE)
+    with open(os.path.join(folder, 'inav_model.yaml')) as f:
+        p = yaml.safe_load(f)['inav_model']['ros__parameters']
+    texts = []
+    for name in p['drone_settings'] + p.get('proposal_settings', []):
+        with open(os.path.join(folder, name)) as f:
+            texts.append(f.read())
+    s = Settings.from_diff(*texts)     # full stick = fc_bridge's max_speed_xy (test_config)
+    for us in range(1500, 2001):
+        if cruise_speed(us, s) >= speed:
+            return (us - 1500) / 500.0 * s.max_speed_xy
+    raise ValueError(f'INAV cannot fly {speed} m/s')
 
 
 def step(test):
@@ -208,11 +237,15 @@ class TestSimSensors(unittest.TestCase):
     def creep(self, speed, sim_seconds, limit):
         """Move forward at `speed` on cmd/manual; return the share the estimate missed."""
         self.sleep_sim(2.0)   # settle into a hover first
+        command = inav_command(speed) if INAV else speed
+        if command != speed:
+            print(f'creep {speed * 100:.0f} cm/s: commanding {command * 100:.1f} cm/s, '
+                  'which INAV flies at that speed')
         drift = checks.Drift(xy(self.truth), xy(self.odom))
         end = self.sim_now() + sim_seconds
         while self.sim_now() < end:
             msg = TwistStamped()
-            msg.twist.linear.x = speed
+            msg.twist.linear.x = command
             self.manual.publish(msg)
             time.sleep(0.05)
         moved, err = drift.update(xy(self.truth), xy(self.odom))
@@ -296,10 +329,6 @@ class TestSimSensors(unittest.TestCase):
 
     @step
     def test_6_creep_1cm(self):
-        if INAV:
-            # 1 cm/s is a stick 10 us off centre: inside INAV's deadbands (deadband 2
-            # + pos_hold_deadband 10), so the drone, like the real one, does not move.
-            self.skipTest(f'drone:={DRONE} flies through INAV, which ignores under 1.3 cm/s')
         self.creep(0.01, 60.0, 'creep_1cm')
 
     @step
