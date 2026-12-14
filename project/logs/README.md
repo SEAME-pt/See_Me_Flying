@@ -87,6 +87,8 @@ append_history(run, {'hz': 19.8, 'jitter_ms': 4.1, 'note': 'sim demo, /cmd/missi
 python3 project/scripts/logbook.py measure cmd_rate hz=19.8 jitter_ms=4.1 --note "sim demo, /cmd/mission"
 ```
 
+**Flight bags** (a `ros2 bag` folder, e.g. one per `make drone` session in `project/logs/measurements/flights/`): [`project/scripts/flight_analysis/`](../scripts/flight_analysis/) turns one into a CSV and reads it back. `bag_extract.py` runs in the dev container and writes one row per `fc/motors` message with the latest value of every `fc/*` topic. The rangefinder shows `none` when INAV sent -1, `<2cm` for a valid reading under 2 cm, and ch5–ch12 include logic-condition overrides. It also writes the rosout next to the CSV. `bag_segments.py` lists the armed and disarmed stretches, and `bag_timeline.py <csv> <from_s> <to_s>` prints a stretch in detail. Usage is at the top of each script.
+
 Use one name per kind of measurement, and keep the same keys between runs so `history.csv` stays comparable; a new key just adds a column. Always say the conditions in `--note` (where, what was running, anything unusual): a number without its setup can't be compared.
 
 # Tags
