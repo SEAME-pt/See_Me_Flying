@@ -120,7 +120,7 @@ We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during
 | Folder | What's in it |
 | --- | --- |
 | [`3d-print/`](3d-print/) | Mounts (`esp12.stl`, `pmw3901.stl`, `holder.stl`, `box.stl`) and the PrusaSlicer profiles for the Wanhao |
-| [`flight-controller/`](flight-controller/) | INAV `diff all` of 26 Oct 2026, the original Betaflight 4.5.1 backup, the accelerometer calibration, and the custom `ODDITYRCF7AIO` target build |
+| [`flight-controller/`](flight-controller/) | INAV `diff all` of 26 Oct and 11 Dec 2026, the ROS-flight proposal (`INAV_for_ROS_flight.txt`), the original Betaflight 4.5.1 backup, the accelerometer calibration, and the custom `ODDITYRCF7AIO` target build |
 | [`esc/`](esc/) | Bluejay ESC settings and the configurator log |
 | [`radio/`](radio/) | The ELRS 4.1.0 build flashed on the BETAFPV receiver |
 | [`wiring/`](wiring/) | The wiring diagram |

@@ -12,9 +12,9 @@
   "knownTags": {
     "firmware": 7,
     "guides": 2,
-    "hardware": 8,
+    "hardware": 12,
     "resources": 4,
-    "simulator": 9,
+    "simulator": 13,
     "sprints": 10,
     "tests": 11,
     "tools": 6

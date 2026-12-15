@@ -38,6 +38,7 @@ Setpoints travel one way: the sources (`mission`, `radio_teleop`, the keyboard) 
 | `safety_manager` | Python | `drone_safety` (ours) | `sim.launch.py`, always |
 | `metrics_exporter` | Python | `drone_monitoring` (ours) | `sim.launch.py`, always |
 | `flow_model`, `estimator` | Python | `drone_sim` (ours) | `sim.launch.py`, sim only |
+| `inav_model` | Python | `drone_sim` (ours) | `sim.launch.py drone:=brook`: INAV between `fc_bridge` and Gazebo ([Sim airframes and INAV](../../docs/SIM_Airframes_INAV.md)) |
 | `mission` | Python | `drone_mission` (ours) | `sim.launch.py` (`source:=mission` is the default) |
 | `demo_flight` | Python | `drone_mission` (ours) | `sim.launch.py demo:=true` (with `source:=mission`) |
 | `joy_node` | C++ | `joy` (apt) | `sim.launch.py`, sim with `radio:=true` (the default) |
@@ -282,6 +283,8 @@ The FPV camera is a sensor on the X3 in our worlds only (`room_world.sdf`, `outd
 | `world` | Sim only: SDF file name (ours in `worlds/` win) or full path | `room_world.sdf` |
 | `camera` | `free`, `follow`, `fpv`. Sim only: the Gazebo window's main view (see Camera views) | `free` |
 | `headless` | `true`, `false`. Sim only. `true`: Gazebo's server without its window, for CI and the nightly flight test | `false` |
+| `drone` | `x3`, `brook`. Sim only. `brook`: our drone's size and weight, flown through a model of its INAV (`inav_model`); needs a world that includes `model://x3` | `x3` |
+| `inav` | `ros`, `today`. Sim, `drone:=brook` only: the drone's diff plus `INAV_for_ROS_flight.txt`, or the diff alone as the drone is set up now | `ros` |
 
 Everything is decided in one function once the arguments are known (`OpaqueFunction`), so switching sim and real is one argument, never a node.
 
@@ -301,16 +304,19 @@ None of these stop the simulation from working today. The priority says when eac
 
 | Issue | Where | What can go wrong | Fix | Priority |
 | --- | --- | --- | --- | --- |
-| Centred throttle is half power on the real drone | `fc_bridge` `inav` backend, INAV config | In ANGLE with no ALTHOLD, throttle 1500 from ROS is raw half throttle, not a hover | ALTHOLD (or surface mode) on a switch before ROS flies it | Before flight |
+| Centred throttle is half power on the real drone | `fc_bridge` `inav` backend, INAV config | In ANGLE with no ALTHOLD, throttle 1500 from ROS is raw half throttle, not a hover. Today SURFACE is on the ALTHOLD switch, so the throttle is a height and the mission can't take off to 1.2 m | ALTHOLD + POSHOLD on a switch, sticks as speeds: [`INAV_for_ROS_flight.txt`](../hardware/flight-controller/INAV_for_ROS_flight.txt) (proposal) | Before flight |
+| Centred throttle reads low in ALTHOLD | INAV config | `min_check` 1100 makes 1500 read as 1488, under ALTHOLD's hold point (1540): small climbs do nothing, and the drone hovers 4–6 cm low | `thr_mid 44` (in the proposal) | Before flight |
 | Yaw direction not confirmed | INAV mixer, `inav_sticks` | Yaw left (1250) raised motors 2 and 3 on the bench; which way that turns depends on the spin direction | Push the radio's yaw stick left with SA off, props off, and compare | Before flight |
 | Wi-Fi latency has a long tail | `fc_bridge` `inav` backend | Round trips are bimodal (half under 40 ms, many 140–180 ms) and 1 in 20 takes over 0.75 s ([measured Nov 12](../../docs/Telemetry_test.md)); a setpoint reaches INAV 150–270 ms after it is published | The backend reconnects after 0.75 s of silence and INAV's failsafe covers the rest; keep the drone's ESP to one client | Before flight |
 | No IMU in the sim | X3 model | No `fc/imu`; nothing needs it yet | Own world and model copy with an IMU sensor when `safety_manager` needs it | Later |
 | Flow position drifts while landed | sim odometry | Sitting on the ground, `fc/odom` xy can still drift; INAV ignores flow when landed | Stop integrating near the ground if it gets in the way | Watch |
-| Sensor model is a guess | `flow_model`, `fc_bridge` sim backend | Noise and drift in `sim.yaml` are placeholders, not measured on our hardware | Fit the MTF-02P, measure it on the bench, update `sim.yaml` | Before flight |
+| Sensor model partly a guess | `flow_model`, `fc_bridge` sim backend | The rangefinder's noise was measured (0.5 cm, now the code default), but `sim.yaml` still overrides it with the 1 cm placeholder; the flow noise is still a placeholder | Set `range_noise: 0.005` in `sim.yaml`; bench the flow | Before flight |
 | Velocity-only control: height drifts | X3 controller | Holds zero vertical speed, not a height: drifts down about 1 cm every 6 s and loses about 15 cm in a yaw. Still true for the radio and the keyboard; `mission` corrects it | Altitude hold for the radio too, in `safety_manager` | Later |
 | Takeoff overshoot | `mission` | Overshoots the target by about 4 cm before settling | Lower `kp_z` near the target, or slow the climb before it | Watch |
 | `-inf` in the air is read as the ground | `mission` | A rangefinder failing as `-inf` in flight would look like height 0, so the mission climbs | Cross-check with `fc/odom` z before trusting `-inf` | Before flight |
-| Goto ends short of the target | `mission` | Ends within `pos_tolerance` (0.10 m) of an `fc/odom` target, and `fc/odom` drifts: the sim's 1 m sides came out 0.82–0.91 m | Lower `pos_tolerance`; accept that flow can't do exact distances | Watch |
+| Goto ends short of the target, or past it through INAV | `mission` | Ends within `pos_tolerance` (0.10 m) of an `fc/odom` target, and `fc/odom` drifts: the X3's 1 m sides come out 0.82–0.95 m. Through INAV (`drone:=brook`) it ends while still moving, and INAV brakes to a point 1.2 s of speed further: about 0.2 m past | Count a Goto as done only once the drone is also nearly still | Before flight |
+| INAV model knows its true position | `inav_model` | The real drone's estimate can be badly off (the barometer read about 8 m high on 11 Dec), and the sim can't show what that does | Model INAV's height estimate from logs | Next |
+| Brook values are estimates | `airframes/brook/x3/model.sdf` | Mass, size, thrust and drag marked PLACEHOLDER | Weigh, measure and thrust-test the drone | Next |
 | Armed on the ground after landing | `mission` | With the radio arming (default), the mission never disarms: the pilot does, with SA. With `radio:=false`, only a successful Land goal disarms; landing after a lost rangefinder or a takeoff timeout stays armed | Like the real drone; disarm with the radio. INAV can also auto-disarm on landing | Later |
 | One goal at a time, no queue | `mission` | A second Goto is rejected while one runs; clients must wait | A queue, or waypoint lists in one goal, when missions need it | Later |
 | Mission command gaps under CPU load | `mission` | Twice in the sim its 20 Hz commands paused for more than 0.3 s while a `ros2` CLI started, so `fc_bridge` sent zero for a moment | Watch; if it shows up on the real laptop, raise `source_timeout_s`/`setpoint_timeout_s` a little or move the timer to its own thread | Watch |
