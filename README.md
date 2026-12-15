@@ -244,7 +244,8 @@ Run everything from the repo root. `make` (or `make help`) lists all commands. N
 | `make sim-keyboard`, `make sim-joy` | Build, then Gazebo with the keyboard or the RadioMaster; both ask for the camera |
 | `make test`, `make sim-test` | All tests like CI / the headless Gazebo flight test; results in `project/logs/` |
 | `make monitor` | Grafana dashboard on http://localhost:3000 |
-| `make drone` | Real drone: fc_bridge, FPV video, Grafana, Lichtblick and a bag of the session |
+| `make drone` | Real drone: fc_bridge, FPV video, Grafana, Lichtblick and a bag of the session, uploaded to the Blackbox dashboard after |
+| `make upload-bags` | Send the bags not uploaded yet to the Blackbox dashboard on the Pi |
 | `make bench`, `make wifi-rtt`, `make capture`, `make bench-rc`, `make bench-armed`, `make motor-music` | Real drone, props off |
 
 ### Start
@@ -310,9 +311,13 @@ Commit the run folder and `history.csv` with the code it tested. How to read the
 ```bash
 make drone                               # fc_bridge (listen-only), FPV video, Grafana, Lichtblick, a bag
 make drone ARGS="rc_override:=true"      # ROS setpoints reach INAV while SA is on
+make drone UPLOAD=0                      # keep the bag on this laptop only
+make upload-bags                         # send the bags not uploaded yet (on the lab network)
 ```
 
 `make drone` runs on its own ROS domain (61, localhost only); to use `ros2 topic` or `rqt_graph` in a `make shell`, first run the `export` line it prints. It finds the FPV receiver by name ("USB Video"), or takes `CAMERA_DEVICE=/dev/videoN`; without the receiver it runs with no video. Bags go to `project/logs/measurements/flights/`; open the `.mcap` in Lichtblick to replay one.
+
+When `make drone` stops, the bag goes to the Blackbox dashboard on the Pi (http://10.20.87.11:8080, `DASHBOARD_URL` for another) in the background. While the laptop is still on the drone's Wi-Fi it keeps trying for 2 hours, so it goes up once you're back on the lab network; `project/logs/measurements/flights/upload.log` says what happened. The dashboard matches every arm in the bag to the Blackbox log INAV wrote for it (also when the logs are uploaded later), and each flight has a link that replays it in your Lichtblick (`make dashboard`), FPV video included.
 
 > **Props off** for the bench runs. They are interactive: they tell you what to do with the radio.
 
