@@ -1,0 +1,60 @@
+{
+  "verdict": "FAILED",
+  "exit": 1,
+  "seconds": 126,
+  "link": true,
+  "drone": "brook",
+  "counts": {
+    "passed": 5,
+    "skipped": 3,
+    "failure": 1,
+    "error": 0
+  },
+  "steps": [
+    {
+      "name": "test_1_sim_comes_up",
+      "status": "passed",
+      "time": 4.742
+    },
+    {
+      "name": "test_2_takeoff",
+      "status": "passed",
+      "time": 11.202
+    },
+    {
+      "name": "test_3_carpet_lane",
+      "status": "passed",
+      "time": 9.525
+    },
+    {
+      "name": "test_4_hover",
+      "status": "passed",
+      "time": 13.597
+    },
+    {
+      "name": "test_5_pass",
+      "status": "passed",
+      "time": 19.188
+    },
+    {
+      "name": "test_6_creep_1cm",
+      "status": "skipped",
+      "time": 0.0
+    },
+    {
+      "name": "test_7_creep_3cm",
+      "status": "failure",
+      "time": 39.823
+    },
+    {
+      "name": "test_8_table_crossing",
+      "status": "skipped",
+      "time": 0.0
+    },
+    {
+      "name": "test_9_land",
+      "status": "skipped",
+      "time": 0.0
+    }
+  ]
+}

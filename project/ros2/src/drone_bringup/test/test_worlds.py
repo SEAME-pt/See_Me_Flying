@@ -36,12 +36,14 @@ up only when someone opens that world by hand.
 
 import glob
 import importlib.util
+import math
 import os
 from pathlib import Path
 import re
 from xml.etree import ElementTree
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
+from drone_sim.inav_model import Settings
 from launch import LaunchContext
 from launch.actions import DeclareLaunchArgument
 from launch.utilities import perform_substitutions
@@ -53,6 +55,9 @@ WORLDS_DIR = PACKAGE_DIR / 'worlds'
 MODELS_DIR = PACKAGE_DIR / 'models'
 AIRFRAMES_DIR = PACKAGE_DIR / 'airframes'
 BRIDGE = PACKAGE_DIR / 'config' / 'gz_bridge.yaml'
+SIM_YAML = PACKAGE_DIR / 'config' / 'sim.yaml'
+# The drone's INAV settings, kept by whoever sets up its flight controller.
+HARDWARE_FC_DIR = PACKAGE_DIR.parents[2] / 'hardware' / 'flight-controller'
 FPV_GUI = PACKAGE_DIR / 'config' / 'gui' / 'fpv.config'
 LAUNCH_FILE = PACKAGE_DIR / 'launch' / 'sim.launch.py'
 
@@ -428,13 +433,115 @@ def mass_and_velocity_gain(name):
     return mass, [float(g) for g in text(control, 'velocityGain').split()]
 
 
-@pytest.mark.parametrize('name', [n for n in airframes() if n != 'x3'])
+def inav_params(name):
+    """Return the airframe's inav_model.yaml parameters, or None: it flies without INAV."""
+    path = airframes()[name][0] / 'inav_model.yaml'
+    if name == 'x3' or not path.is_file():
+        return None
+    with open(path) as f:
+        return yaml.safe_load(f)['inav_model']['ros__parameters']
+
+
+WITHOUT_INAV = [n for n in airframes() if n != 'x3' and inav_params(n) is None]
+WITH_INAV = [n for n in airframes() if inav_params(n) is not None]
+
+
+@pytest.mark.parametrize('name', WITHOUT_INAV)
 def test_airframe_responds_like_the_x3(name):
     # Step 2 of #285: velocityGain is a force per m/s, so it scales with the
-    # mass for the same response. Step 4 (INAV's behaviour) changes this on purpose.
+    # mass for the same response. Airframes flown by INAV are steered by it instead.
     x3_mass, x3_gain = mass_and_velocity_gain('x3')
     mass, gain = mass_and_velocity_gain(name)
     for axis in range(3):
         assert abs(gain[axis] / mass - x3_gain[axis] / x3_mass) < 0.01 * x3_gain[axis] / x3_mass, (
             f'{name}: velocityGain / mass = {gain[axis] / mass:.3f} /s, the X3 has '
             f'{x3_gain[axis] / x3_mass:.3f} /s')
+
+
+def xyz(element):
+    """Return the x, y, z of an element's <pose> (0 if it has none)."""
+    pose = text(element, 'pose', '0 0 0 0 0 0').split()
+    return [float(v) for v in pose[:3]]
+
+
+def half_height(geometry):
+    """Return how far an (upright) collision shape reaches below its centre."""
+    shape = geometry[0]
+    if shape.tag == 'box':
+        return float(text(shape, 'size').split()[2]) / 2.0
+    if shape.tag == 'cylinder':
+        return float(text(shape, 'length')) / 2.0
+    return float(text(shape, 'radius'))         # sphere
+
+
+def body(name):
+    """Return the airframe's mass, yaw inertia about its origin, and its lowest point (m)."""
+    model = ElementTree.parse(airframe_sdf(name)).getroot().find('model')
+    mass = izz = 0.0
+    lowest = math.inf
+    for link in model.iter('link'):
+        x, y, z = xyz(link)
+        m = float(text(link, 'inertial/mass', '0'))
+        mass += m
+        izz += float(text(link, 'inertial/inertia/izz', '0')) + m * (x * x + y * y)
+        for collision in link.iter('collision'):
+            bottom = z + xyz(collision)[2] - half_height(collision.find('geometry'))
+            lowest = min(lowest, bottom)
+    return mass, izz, lowest
+
+
+@pytest.mark.parametrize('name', WITH_INAV)
+def test_inav_knows_how_gazebo_follows(name):
+    # inav_model steers Gazebo's velocity controller with these numbers
+    # (drone_sim/inav_sim.py): wrong ones and the drone lags behind INAV, or
+    # overshoots it, or INAV's ground is not Gazebo's.
+    p = inav_params(name)
+    model = ElementTree.parse(airframe_sdf(name)).getroot().find('model')
+    mass, izz, lowest = body(name)
+    (control,) = [c for c in model.findall('plugin') if kind(c) == 'MulticopterVelocityControl']
+    for gain in mass_and_velocity_gain(name)[1]:
+        assert gain / mass == pytest.approx(p['track_gain'], rel=0.01), 'track_gain'
+    motors = [(float(text(m, 'motorConstant')), float(text(m, 'rotorDragCoefficient')))
+              for m in model.findall('plugin') if kind(m) == 'MulticopterMotorModel'
+              and float(text(m, 'motorConstant', '0')) > 0]
+    hover = math.sqrt(mass * 9.80665 / sum(k for k, _ in motors))   # rad/s, every rotor
+    drag = sum(c for _, c in motors) * hover / mass
+    assert drag == pytest.approx(p['drag'], rel=0.02), 'drag'
+    rate_gain = float(text(control, 'angularRateGain').split()[2])
+    assert izz / rate_gain == pytest.approx(p['yaw_lag'], rel=0.02), 'yaw_lag'
+    assert -lowest == pytest.approx(p['rest_height'], abs=0.001), 'rest_height'
+
+
+def inav_files(name):
+    """Return the airframe's INAV settings files: the drone's diff, then the proposal."""
+    p = inav_params(name)
+    return p['drone_settings'] + p.get('proposal_settings', [])
+
+
+@pytest.mark.parametrize('name', WITH_INAV)
+def test_inav_settings_are_the_drones(name):
+    # Copies of project/hardware/flight-controller's files: a package installs
+    # only its own. Change one without the other and the sim flies another INAV.
+    for file in inav_files(name):
+        ours = airframes()[name][0] / file
+        assert ours.is_file(), f'airframes/{name}/{file}: missing'
+        theirs = HARDWARE_FC_DIR / file
+        if theirs.is_file():
+            assert ours.read_text() == theirs.read_text(), (
+                f'airframes/{name}/{file} differs from project/hardware/flight-controller/'
+                f'{file}: copy the right one over the other')
+
+
+@pytest.mark.parametrize('name', WITH_INAV)
+def test_inav_flies_fc_bridges_sticks_as_speeds(name):
+    # With POSHOLD in CRUISE a stick is a speed, full stick nav_manual_speed; and
+    # full throttle and yaw are the climb and turn rates. They must be fc_bridge's
+    # full stick, or the mission's speeds come out wrong (or, as a tilt, never stop).
+    folder = airframes()[name][0]
+    s = Settings.from_diff(*[(folder / f).read_text() for f in inav_files(name)])
+    with open(SIM_YAML) as f:
+        fc = yaml.safe_load(f)['fc_bridge']['ros__parameters']
+    assert s.poshold and s.nav_user_control_mode == 'CRUISE'
+    assert s.nav_manual_speed / 100.0 == pytest.approx(fc['max_speed_xy'])
+    assert s.nav_mc_manual_climb_rate / 100.0 == pytest.approx(fc['max_speed_z'])
+    assert math.radians(s.yaw_rate * 10.0) == pytest.approx(fc['max_yaw_rate'], rel=0.05)

@@ -1,0 +1,19 @@
+# The Brook flies through INAV, like the real drone: sim.launch.py starts inav_model
+# (drone_sim/inav_model_node.py) for an airframe that has this file. Its general
+# settings are in config/sim.yaml (inav_model); these belong to this airframe, and
+# test_worlds.py checks them against x3/model.sdf.
+inav_model:
+  ros__parameters:
+    # INAV's settings: `diff all` text from this folder, applied in order. Copies of
+    # project/hardware/flight-controller's files (test_worlds.py checks they match).
+    # When the drone's INAV changes, copy its new diff here and name it below.
+    # The drone as it is set up now:
+    drone_settings: ['INAV_diff_2026-12-11.txt']
+    # Then what our stack needs, a proposal not on the drone yet (sim.launch.py
+    # inav:=ros, the default; inav:=today leaves it out):
+    proposal_settings: ['INAV_for_ROS_flight.txt']
+    # Gazebo's velocity controller in x3/model.sdf, which inav_model steers:
+    track_gain: 5.0       # 1/s: velocityGain / mass (1.45 / 0.290 kg)
+    drag: 0.4             # 1/s: the four rotors' drag at hover speed / mass
+    yaw_lag: 0.55         # s: inertia zz / angularRateGain z (5.7e-4 / 0.001038)
+    rest_height: 0.055    # m: X3/base_link above the ground when it sits on it

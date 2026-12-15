@@ -11,7 +11,9 @@
 # sensors and the estimator against ground truth, about 2.5 min); its results go to
 # project/logs/sim_sensors/.
 # Both fly through the Wi-Fi link model (sim.launch.py link:=true, the default);
-# SIM_LINK=false flies without it. result.json and history.csv say which (column link).
+# SIM_LINK=false flies without it. Both fly the X3 (sim.launch.py drone:=x3, the
+# default); SIM_DRONE=brook flies our drone's airframe. result.json and history.csv
+# say which (columns link and drone).
 # Run one at a time: two runs at once share Docker's network and mix their sims.
 #
 # Results, in project/logs/sim_flight/<date>_<commit>/ (or the folder given as the
@@ -44,6 +46,11 @@ case "$SIM_LINK" in
     true|false) ;;
     *) echo "Error: SIM_LINK must be true or false, not '$SIM_LINK'"; exit 2 ;;
 esac
+SIM_DRONE="${SIM_DRONE:-x3}"
+case "$SIM_DRONE" in
+    x3|brook) ;;
+    *) echo "Error: SIM_DRONE must be x3 or brook, not '$SIM_DRONE'"; exit 2 ;;
+esac
 
 if ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
     echo "Error: No $IMAGE image. Build it first: make build"
@@ -60,7 +67,7 @@ fi
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 chmod a+rwx "$OUT"   # the container's user (dev) writes here, whatever the host user is
-echo "Results in $OUT (link: $SIM_LINK)"
+echo "Results in $OUT (link: $SIM_LINK, drone: $SIM_DRONE)"
 
 # Inside the container. Passed with bash -c, not on stdin: rosbag reads the keyboard.
 INSIDE=$(cat <<'EOF'
@@ -99,20 +106,20 @@ EOF
 start=$(date +%s)
 set +e
 docker run --rm -e TEST="$TEST" -e DOMAIN="$DOMAIN" -e PART="$PART" -e SHOW="$SHOW" \
-    -e SIM_LINK="$SIM_LINK" \
+    -e SIM_LINK="$SIM_LINK" -e SIM_DRONE="$SIM_DRONE" \
     -v "$PROJECT_DIR/ros2/src:/src:ro" -v "$OUT:/results" "$IMAGE" bash -c "$INSIDE"
 status=$?
 set -e
 
 # Logbook run: result.json and a history line (steps passed/failed from the xUnit report).
 if [ -n "$RUN" ]; then
-    python3 - "$SCRIPTS" "$RUN" "$status" "$(( $(date +%s) - start ))" "$SIM_LINK" <<'PY'
+    python3 - "$SCRIPTS" "$RUN" "$status" "$(( $(date +%s) - start ))" "$SIM_LINK" "$SIM_DRONE" <<'PY'
 import os, sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0, sys.argv[1])
 from logbook import append_history, write_json
 run, status, seconds = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
-link = sys.argv[5] == 'true'
+link, drone = sys.argv[5] == 'true', sys.argv[6]
 steps = []
 xml = os.path.join(run, 'flight.xml')
 if os.path.exists(xml):
@@ -124,12 +131,12 @@ verdict = 'PASSED' if status == 0 else 'FAILED'
 count = {s: sum(x['status'] == s for x in steps) for s in ('passed', 'skipped', 'failure', 'error')}
 write_json(os.path.join(run, 'result.json'),
            {'verdict': verdict, 'exit': status, 'seconds': seconds, 'link': link,
-            'counts': count, 'steps': steps})
+            'drone': drone, 'counts': count, 'steps': steps})
 append_history(run, {'verdict': verdict, 'steps': len(steps), 'passed': count['passed'],
                      'failed': count['failure'] + count['error'], 'skipped': count['skipped'],
-                     'seconds': seconds, 'link': link})
-print(f'{verdict}: {count["passed"]}/{len(steps)} flight steps passed, {seconds} s'
-      f'{" (with the link)" if link else ""}')
+                     'seconds': seconds, 'link': link, 'drone': drone})
+print(f'{verdict}: {count["passed"]}/{len(steps)} flight steps passed, {seconds} s, '
+      f'{drone}{" with the link" if link else ""}')
 PY
 fi
 exit $status

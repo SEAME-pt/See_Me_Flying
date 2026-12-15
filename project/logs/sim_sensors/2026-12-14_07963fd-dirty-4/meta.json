@@ -1,0 +1,19 @@
+{
+  "kind": "sim_sensors",
+  "name": null,
+  "date": "2026-12-14T12:17:22+00:00",
+  "host": "seame-5",
+  "commit": "07963fd33797da51ede63a329422de1252252a48",
+  "commit_short": "07963fd",
+  "commit_subject": "Merge remote-tracking branch 'origin/main' into sim_brook_physics",
+  "branch": "sim_brook_physics",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/airframes/brook/x3/model.sdf",
+    "project/ros2/src/drone_bringup/test/test_sim_flight.py",
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py"
+  ],
+  "uncommitted_other": [
+    "project/peak.py",
+    "project/track.py"
+  ]
+}
