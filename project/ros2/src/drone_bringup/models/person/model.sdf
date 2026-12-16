@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+  The simulated person: Fuel's "Walking actor" v2 (CC0), its mesh and walking
+  animation pinned to that version. It walks after the invisible person_guide
+  (models/person_guide), which /person/cmd_vel drives. See person_guide's notes.
+
+  An actor has no physics or collision: it goes where the guide goes, and the guide
+  is the one that bumps into things. Spawned by sim.launch.py person:=true at the
+  world origin, z = 1.0: the actor's root is its torso (as in Gazebo's
+  follow_actor.sdf; at z = 0 it stands sunk into the floor up to the shoulders), and
+  Gazebo draws it at its spawn pose composed with FollowActor's path, which is
+  already in world coordinates. It then walks from the origin to the guide.
+-->
+<sdf version="1.9">
+  <actor name="person">
+    <skin>
+      <filename>https://fuel.gazebosim.org/1.0/chapulina/models/Walking actor/2/files/meshes/walk.dae</filename>
+      <scale>1.0</scale>
+    </skin>
+    <animation name="walking">
+      <filename>https://fuel.gazebosim.org/1.0/chapulina/models/Walking actor/2/files/meshes/walk.dae</filename>
+      <scale>1.0</scale>
+      <interpolate_x>true</interpolate_x>
+    </animation>
+    <plugin filename="gz-sim-follow-actor-system" name="gz::sim::systems::FollowActor">
+      <target>person_guide</target>
+      <!-- Stops this close to the guide: almost on it, so where the guide is, the person is -->
+      <min_distance>0.15</min_distance>
+      <!-- Keeps following however far the guide goes -->
+      <max_distance>100</max_distance>
+      <!-- m/s: faster than the keyboard drives the guide, so it does not fall behind -->
+      <velocity>1.5</velocity>
+      <!-- The animation's own forward speed, from Gazebo's follow_actor.sdf for this mesh:
+           keeps the feet from sliding -->
+      <animation_x_vel>4.58837</animation_x_vel>
+    </plugin>
+  </actor>
+</sdf>

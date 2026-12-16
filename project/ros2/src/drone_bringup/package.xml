@@ -28,6 +28,8 @@
   <exec_depend>drone_teleop</exec_depend>
   <exec_depend>v4l2_camera</exec_depend>
   <exec_depend>drone_perception</exec_depend>
+  <!-- sim.launch.py person_mission: checks the mission's name -->
+  <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

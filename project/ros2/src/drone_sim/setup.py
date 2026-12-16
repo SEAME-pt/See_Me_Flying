@@ -33,6 +33,7 @@ setup(
             'sweep_view = drone_sim.sweep_view:main',
             'path_viz = drone_sim.path_viz_node:main',
             'fc_telemetry = drone_sim.fc_telemetry_node:main',
+            'person_walker = drone_sim.person_walker_node:main',
             'inav_response = drone_sim.inav_response:main',
             'inav_model = drone_sim.inav_model_node:main',
         ],

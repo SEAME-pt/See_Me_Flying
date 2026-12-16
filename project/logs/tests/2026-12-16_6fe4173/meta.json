@@ -1,0 +1,12 @@
+{
+  "kind": "tests",
+  "name": null,
+  "date": "2026-12-16T09:16:27+00:00",
+  "host": "matheus-HP",
+  "commit": "6fe417319b3a2b5584d454cd0e507ef5d517395b",
+  "commit_short": "6fe4173",
+  "commit_subject": "test_launch_files: 120 s timeout",
+  "branch": "feature/sim-person",
+  "uncommitted_code": [],
+  "uncommitted_other": []
+}

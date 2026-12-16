@@ -66,6 +66,9 @@ sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_se
 sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 	bash $(SCRIPTS)/sim_keyboard.sh
 
+sim-person: ws ## Gazebo + a person walking in the room, the drone and the person each on a keyboard
+	bash $(SCRIPTS)/sim_person.sh
+
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
 
@@ -167,6 +170,6 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
+	sim-keyboard sim-person sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
 	drone bench wifi-rtt capture bench-mtf bench-mtf-summary \
 	bench-rc bench-armed motor-music thrust-ramp
