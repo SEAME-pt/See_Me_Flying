@@ -16,6 +16,7 @@ After pulling a change to `project/Dockerfile`, run `make build` once.
 ```bash
 make sim-keyboard   # Gazebo + keyboard (the drone starts armed)
 make sim-joy        # Gazebo + RadioMaster Pocket over USB
+make sim-person     # Gazebo + a person walking in the room: the drone and the person each on a keyboard
 make sim-stop       # stop the sim
 ```
 

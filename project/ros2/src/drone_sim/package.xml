@@ -7,7 +7,7 @@
     fc/optical_flow from ground truth, estimator makes fc/odom from flow, range
     and attitude, flow_check compares them with ground truth, path_viz draws the
     estimated and true paths for RViz, link_model gives the sim the Wi-Fi link's
-    rate and delay.</description>
+    rate and delay, person_walker walks the simulated person to points.</description>
   <maintainer email="david.roque@seame.pt">David Roque</maintainer>
   <license>Apache-2.0</license>
 

@@ -1,0 +1,46 @@
+# The simulated person's missions (person_walker; sim.launch.py person:=true).
+# Start one at launch with person_mission:=NAME, or during the sim:
+#   ros2 topic pub --once /person/mission std_msgs/msg/String "{data: tour}"
+# and "{data: stop}" to stop it.
+#
+# World frame of room_world (= the room, floor at z = 0), metres. The person walks in
+# straight lines and avoids nothing, so the points keep to the aisles between the
+# tables (outlines in worlds/room_world_surfaces.yaml). The drone starts at
+# (-3.57, 3.62) facing +x.
+#
+# A step is a point, or {to: point, wait: seconds, yaw_deg: heading to face there}
+# (yaw_deg 180 faces -x: the drone at its start). A point is [x, y] or a name below.
+
+points:
+  start: [-1.0, 3.3]            # sim.launch.py's default spawn, 2.6 m in front of the drone
+  near_drone: [-2.3, 3.5]       # 1.3 m in front of the drone
+  far_drone: [-0.6, 3.4]        # 3 m in front of the drone, by the north extra table
+  left_of_view: [-1.5, 2.2]     # in front of the drone, to its right (-y)
+  right_of_view: [-1.5, 4.4]    # in front of the drone, to its left (+y)
+  north_aisle_east: [3.7, 2.2]  # between the north and centre tables, east end
+  east_aisle_south: [3.7, -0.6] # in front of the tall tables
+  centre_aisle_west: [-1.6, -0.5]  # between the centre tables and the column
+
+missions:
+  # Walk up to the drone and back: the distance estimate's test
+  approach:
+    steps:
+      - {to: far_drone, wait: 2, yaw_deg: 180}
+      - {to: near_drone, wait: 3, yaw_deg: 180}
+      - {to: far_drone, wait: 3, yaw_deg: 180}
+
+  # Cross the drone's view from side to side, again and again
+  cross:
+    loop: true
+    steps:
+      - {to: left_of_view, wait: 1}
+      - {to: right_of_view, wait: 1}
+
+  # Round the centre tables, again and again: in and out of the drone's view
+  tour:
+    loop: true
+    steps:
+      - left_of_view
+      - north_aisle_east
+      - east_aisle_south
+      - centre_aisle_west

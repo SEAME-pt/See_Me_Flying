@@ -242,6 +242,7 @@ Run everything from the repo root. `make` (or `make help`) lists all commands. N
 | `make up` / `make build` | Write `.env` and start the container / rebuild the image |
 | `make ws` | Build the ROS code (`colcon build`) |
 | `make sim-keyboard`, `make sim-joy` | Build, then Gazebo with the keyboard or the RadioMaster; both ask for the camera |
+| `make sim-person` | Like `sim-keyboard`, plus a person walking in the room on a second keyboard |
 | `make test`, `make sim-test` | All tests like CI / the headless Gazebo flight test; results in `project/logs/` |
 | `make monitor` | Grafana dashboard on http://localhost:3000 |
 | `make drone` | Real drone: fc_bridge, FPV video, Grafana, Lichtblick and a bag of the session |

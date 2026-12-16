@@ -267,6 +267,31 @@ The list lives in `drone_bringup/config/gz_bridge.yaml`, which the bridge reads 
 
 The FPV camera is a sensor on the X3 in our worlds only (`room_world.sdf`, `outdoor_field.sdf`): 120° wide, 640×480 at up to 30 Hz, on the front edge of the body and tilted 20° up like a real FPV camera. The X3 comes from Fuel, so each world adds it in its `<include>` with `<experimental:params>`; a new world needs the same block. In Gazebo's default world `fpv` shows nothing. The camera image stays in Gazebo; it is not bridged to ROS. Gazebo always runs as two processes, the server (`gz sim -s -r <world>`) and the window (`gz sim -g`, which ends the launch when closed): in one process, the window and the camera's rendering deadlock on the dev container's software rendering, and Gazebo shows nothing. With no GPU (the dev container), the camera reaches about 10 frames per second.
 
+**Simulated person** (`person:=true`, `make sim-person`). A person to find and follow, for the vision work. It has two parts, both spawned by the launch once Gazebo answers (not part of any world, so the flight tests do not change):
+
+| Part | Model | What it does |
+| --- | --- | --- |
+| Guide | `models/person_guide` | Invisible person-sized cylinder with physics. Takes a Twist on `/person/cmd_vel` (`VelocityControl`: forward speed and turn rate) and bumps into walls and tables. Publishes where it is on `/person/odometry`, bridged to `/sim/person/ground_truth` |
+| Actor | `models/person` | Fuel's "Walking actor" v2 (CC0) with its walking animation, walking after the guide (`FollowActor`, stopping 0.15 m short). Actors have no physics, so the guide is the one that collides |
+
+`config/person_bridge.yaml` bridges both topics, apart from `gz_bridge.yaml` (the drone's only). `make sim-person` opens a third tab with `teleop_twist_keyboard` on `/person/cmd_vel` (i forward, j/l turn, k stop). The guide is kept upright (centre of mass at its feet, a huge inertia about x and y): pushed into a table, a plain cylinder tipped over and stayed leaning.
+
+**Walking it to points** (`person_walker`, `drone_sim`; started with `person:=true`). It reads where the person is from `/sim/person/ground_truth` and drives `/person/cmd_vel`, only while walking, so the keyboard works when it is idle (send `stop` before taking over):
+
+| Topic | Type | What |
+| --- | --- | --- |
+| `/person/goal` | `geometry_msgs/Point` | walk to (x, y), world frame (z ignored) |
+| `/person/mission` | `std_msgs/String` | walk a mission by name; `stop` stops the person where it is |
+| `/person/status` | `std_msgs/String` (latched) | e.g. `tour 2/4: walking to (3.70, 2.20)`, `arrived (...)`, `blocked: ...` |
+
+```bash
+ros2 topic pub --once /person/goal geometry_msgs/msg/Point "{x: 1.0, y: 2.2}"
+ros2 topic pub --once /person/mission std_msgs/msg/String "{data: tour}"
+ros2 topic echo /person/status
+```
+
+Missions live in `config/person_missions.yaml`: named points in the room, and missions as lists of steps (a point, or `{to, wait, yaw_deg}`), optionally looping; `person_mission:=NAME` starts one at launch (an unknown name stops the launch). It ships `approach` (walk up to the drone's start and back), `cross` (side to side in front of it) and `tour` (round the centre tables). It walks straight lines at 1 m/s and avoids nothing, so a mission's points keep to the aisles (table outlines: `worlds/room_world_surfaces.yaml`); turned more than 57° away from the point it turns in place first, and arrives within 0.15 m. If it gets no 0.1 m closer in 3 s (a table in the way) it stops and reports `blocked`. Walking logic: `drone_sim/person_walk.py`, tested without ROS. Like `/sim/ground_truth`, `/sim/person/ground_truth` is the answer to check the vision against, never an input to it. The actor's mesh is downloaded from Fuel the first time. Two Gazebo details the launch handles: the actor's root is its torso (spawned 1.0 m up, the guide too), and Gazebo draws an actor at its spawn pose composed with `FollowActor`'s path, so the actor is spawned at the origin and walks to the guide in the first seconds. YOLO finds the actor as `person` in the FPV image (0.75 at 2.6 m, 0.90 at 1.3 m).
+
 ## Launch files
 
 `drone_bringup/launch/sim.launch.py` is installed by the `install(DIRECTORY launch config ...)` line in that package's `CMakeLists.txt`. A new launch file only becomes visible to `ros2 launch` after `colcon build` (`make ws`).
@@ -282,6 +307,9 @@ The FPV camera is a sensor on the X3 in our worlds only (`room_world.sdf`, `outd
 | `world` | Sim only: SDF file name (ours in `worlds/` win) or full path | `room_world.sdf` |
 | `camera` | `free`, `follow`, `fpv`. Sim only: the Gazebo window's main view (see Camera views) | `free` |
 | `headless` | `true`, `false`. Sim only. `true`: Gazebo's server without its window, for CI and the nightly flight test | `false` |
+| `person` | `true`, `false`. Sim only. `true`: a person walking in the world, driven on `/person/cmd_vel` (see Simulated person) | `false` |
+| `person_x`, `person_y`, `person_yaw` | With `person:=true`: where the person starts (m, world frame) and its heading (rad) | `-1.0`, `3.3`, `3.14159`: in `room_world`, 2.6 m in front of the drone, facing it |
+| `person_mission` | With `person:=true`: a mission from `config/person_missions.yaml` to walk from the start (`approach`, `cross`, `tour`). Empty: it waits for `/person/goal` or `/person/mission` | empty |
 
 Everything is decided in one function once the arguments are known (`OpaqueFunction`), so switching sim and real is one argument, never a node.
 
@@ -293,7 +321,7 @@ Everything is decided in one function once the arguments are known (`OpaqueFunct
 5. All our nodes get `config/sim.yaml`, and `use_sim_time` true with `sim` (false with `inav`). Each source is remapped from `setpoint_velocity` to its own topic: `/cmd/mission` (`mission`) or `/cmd/radio` (`radio_teleop`). The watchdog is remapped to `/fc/setpoint_velocity`.
 6. Ctrl-C stops everything together. Every Python node handles the shutdown race in rclpy (the context can close between two waits), so none of them dies with a traceback.
 
-What the Makefile starts: `make sim-keyboard` is `source:=none radio:=false camera:=<your choice>` plus `teleop_twist_keyboard` on `/cmd/manual`; `make sim-joy` is `source:=none camera:=<your choice>`; `make sim-test` is `headless:=true radio:=false` inside the flight test.
+What the Makefile starts: `make sim-keyboard` is `source:=none radio:=false camera:=<your choice>` plus `teleop_twist_keyboard` on `/cmd/manual`; `make sim-person` is the same with `person:=true`, plus a second `teleop_twist_keyboard` on `/person/cmd_vel`; `make sim-joy` is `source:=none camera:=<your choice>`; `make sim-test` is `headless:=true radio:=false` inside the flight test.
 
 ## Known issues and limitations
 
