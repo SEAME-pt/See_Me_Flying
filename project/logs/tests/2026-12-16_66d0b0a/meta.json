@@ -1,0 +1,12 @@
+{
+  "kind": "tests",
+  "name": null,
+  "date": "2026-12-16T09:07:21+00:00",
+  "host": "matheus-HP",
+  "commit": "66d0b0a7f8ef16965a3e89117a2c6a886f98d614",
+  "commit_short": "66d0b0a",
+  "commit_subject": "Merge remote-tracking branch 'origin/main' into feature/sim-person",
+  "branch": "feature/sim-person",
+  "uncommitted_code": [],
+  "uncommitted_other": []
+}
