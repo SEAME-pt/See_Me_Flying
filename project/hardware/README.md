@@ -127,7 +127,7 @@ We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during
 
 ## Ground station
 
-The ground station is not a fixed computer but whichever machine is, at any point in time, ready to run everything we need for the drone to fly. [The ground station page](../../docs/Groundstation.md) explains it in more depth and shows how to connect to and use our Raspberry Pi.
+The official ground station for the end of the project is the Lenovo ThinkPad P16 Gen 2 (Intel Core i9-13980HX, 32 GB RAM, NVIDIA GPU). During development, other machines, including a Raspberry Pi 5, also ran the tools the drone needs. [The ground station page](../../docs/Groundstation.md) explains it in more depth and keeps the notes on the Raspberry Pi.
 
 [Sources](../../docs/Sources.md)
 
