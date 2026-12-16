@@ -12,6 +12,7 @@ from launch.actions import (
     IncludeLaunchDescription,
     LogInfo,
     OpaqueFunction,
+    TimerAction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -59,6 +60,9 @@ FOLLOW_DRONE = ('until gz service -s /gui/follow --reqtype gz.msgs.StringMsg '
 # coordinates. Spawned where the guide is, it showed up mirrored elsewhere. It walks
 # from the origin to the guide in the first seconds (it has no collision).
 PERSON_ROOT_HEIGHT = 1.0
+
+# foxglove:=true: foxglove_bridge starts this long after the rest (see setup).
+BRIDGE_DELAY_S = 4.0
 
 
 def spawn_person(world, x, y, yaw):
@@ -331,10 +335,12 @@ def setup(context):
     # sim.yaml gives viewers no publishing, services or parameters, so fc_bridge's
     # inputs stay with safety_manager. No login: private networks only.
     if foxglove:
-        actions.append(Node(
+        # After the rest: a Lichtblick tab left open reconnects at once, and
+        # topics announced a moment later were often never subscribed (blank panels).
+        actions.append(TimerAction(period=BRIDGE_DELAY_S, actions=[Node(
             package='foxglove_bridge', executable='foxglove_bridge',
             parameters=[params, clock], output='screen',
-        ))
+        )]))
         # What the dashboard shows: labels with NO DATA when stale, battery
         # percent, the drone with its motor bars. Only listens.
         actions.append(Node(
@@ -345,7 +351,8 @@ def setup(context):
         # needs no change: Gazebo's camera, or the receiver (perception.launch.py).
         actions.append(Node(
             package='image_transport', executable='republish', name='fpv_republish',
-            parameters=[params, clock, {'in_transport': 'raw', 'out_transport': 'compressed'}],
+            parameters=[params, clock, {'in_transport': 'raw', 'out_transport': 'compressed',
+                                        'out.jpeg_quality': 70}],
             # The transport's own topic: remapping 'out' does not carry over to it.
             remappings=[('in', '/camera/image' if sim else '/image_raw'),
                         ('out/compressed', '/dashboard/fpv/compressed')],

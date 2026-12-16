@@ -15,6 +15,7 @@ find_package(ament_cmake REQUIRED)
 
 # install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY launch config worlds models airframes DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/fpv_receiver.sh DESTINATION share/${PROJECT_NAME}/scripts)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

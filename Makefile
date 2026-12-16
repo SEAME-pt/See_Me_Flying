@@ -122,11 +122,18 @@ BENCH := python3 project/telemetry/msp_bench.py
 
 # Own ROS domain, like sim-dashboard: teammates' stacks on domain 6 can't mix in.
 DRONE_DOMAIN ?= 61
+# Wi-Fi power saving drops the drone link for 0.3-2 s at a time (Dec 4); a reboot
+# turns it back on. drone.launch.py prints this in red after the start-up text.
+WIFI_POWER_SAVE_CHECK = for i in $$(iw dev 2>/dev/null | awk '/Interface/ {print $$2}'); do \
+	iw dev $$i get power_save 2>/dev/null | grep -q ': on' && \
+	echo "WARNING: Wi-Fi power saving is on ($$i), it drops the drone link. Off: sudo iw dev $$i set power_save off"; \
+	done; true
 drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lichtblick + a bag [ARGS="rc_override:=true"] [CAMERA_DEVICE=/dev/videoN]
 	@echo "Grafana: http://localhost:3000   Lichtblick: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
 	@echo "Bags: project/logs/measurements/flights/"
 	@echo "To join (make shell): export ROS_DOMAIN_ID=$(DRONE_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 	$(COMPOSE) exec -e ROS_DOMAIN_ID=$(DRONE_DOMAIN) -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+		-e DRONE_WARNING="$$($(WIFI_POWER_SAVE_CHECK))" \
 		$(if $(CAMERA_DEVICE),-e CAMERA_DEVICE=$(CAMERA_DEVICE)) \
 		$(SERVICE) bash -c 'cd ~/ros2_ws && \
 		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
