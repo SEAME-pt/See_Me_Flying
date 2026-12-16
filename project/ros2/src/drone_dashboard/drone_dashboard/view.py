@@ -51,17 +51,20 @@ def is_fresh(age_s: Optional[float], stale_after_s: float) -> bool:
 def fc_state(status: Optional[Status], age_s: Optional[float], stale_after_s: float,
              fc_bridges: int) -> str:
     """
-    Return the armed label: ARMED, READY, BLOCKED, NO DATA or TWO FC_BRIDGES.
+    Return the armed label: ARMED, READY, BLOCKED, NO LINK, NO DATA or TWO FC_BRIDGES.
 
     BLOCKED: disarmed and INAV lists reasons it would refuse to arm. Two
     fc_bridges on one domain (a teammate's sim) mix their fc/status, so
     nothing they say can be trusted: that wins over everything else. With
-    the link down, fc_bridge still holds INAV's last answer: NO DATA too.
+    the link down, fc_bridge still holds INAV's last answer, so the state is
+    unknown: NO LINK says why.
     """
     if fc_bridges > 1:
         return TWO_BRIDGES
-    if status is None or not is_fresh(age_s, stale_after_s) or not status.link_ok:
+    if status is None or not is_fresh(age_s, stale_after_s):
         return NO_DATA
+    if not status.link_ok:
+        return 'NO LINK'
     if status.armed:
         return 'ARMED'
     return 'BLOCKED' if status.arming_blockers else 'READY'

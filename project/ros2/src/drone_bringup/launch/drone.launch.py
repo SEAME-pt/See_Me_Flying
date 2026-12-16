@@ -9,41 +9,31 @@ fc_bridge talks to INAV over MSP (the ESP's Wi-Fi).
 Usually through `make drone` (own ROS domain, plus Grafana and Lichtblick).
 """
 import datetime
-import glob
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction,
+                            TimerAction)
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 
 TO_MISSION = [('setpoint_velocity', '/cmd/mission')]
 TO_WATCHDOG = [('setpoint_velocity', '/fc/setpoint_velocity')]
 BAG_DIR = os.path.expanduser('~/project/logs/measurements/flights')
-RECEIVER_NAME = 'USB Video'   # what the FPV receiver calls itself (the webcam: Integrated Camera)
-
-
-def find_receiver():
-    """Return the receiver's capture node: its number changes with USB port and plug order."""
-    for node in sorted(glob.glob('/sys/class/video4linux/video*')):
-        try:
-            with open(os.path.join(node, 'name')) as f:
-                name = f.read()
-            with open(os.path.join(node, 'index')) as f:
-                index = f.read().strip()
-        except OSError:
-            continue
-        if name.startswith(RECEIVER_NAME) and index == '0':   # 1 is metadata
-            return '/dev/' + os.path.basename(node)
-    return None
+# The bridge starts after the rest. A Lichtblick tab left open reconnects the
+# instant it is up, and topics announced a moment later (the dashboard's) were
+# often never subscribed: those panels stayed blank for the whole session.
+BRIDGE_DELAY_S = 4.0
+RED, RESET = '\033[1;31m', '\033[0m'
 
 
 def setup(context):
     def arg(name):
         return LaunchConfiguration(name).perform(context)
 
-    params = os.path.join(get_package_share_directory('drone_bringup'), 'config', 'sim.yaml')
+    share = get_package_share_directory('drone_bringup')
+    params = os.path.join(share, 'config', 'sim.yaml')
     msp = arg('msp')
     if msp and (msp.count(':') != 1 or not msp.split(':')[1].isdigit()):
         raise RuntimeError(f'msp:={msp}: expected host:port, e.g. 127.0.0.1:5760')
@@ -79,44 +69,42 @@ def setup(context):
             parameters=[params], output='screen',
         ),
         # Foxglove dashboard on ws://<this machine>:8765, read-only (sim.yaml).
-        Node(
+        TimerAction(period=BRIDGE_DELAY_S, actions=[Node(
             package='foxglove_bridge', executable='foxglove_bridge',
             parameters=[params], output='screen',
-        ),
+        )]),
         Node(
             package='drone_dashboard', executable='dashboard',
             parameters=[params], output='screen',
         ),
         Node(
             package='image_transport', executable='republish', name='fpv_republish',
-            parameters=[params, {'in_transport': 'raw', 'out_transport': 'compressed'}],
+            # JPEG quality 70, not 95: half the size and encoding time, so it keeps
+            # up with 25 frames/s (it dropped to ~18) and the dashboard stutters less.
+            parameters=[params, {'in_transport': 'raw', 'out_transport': 'compressed',
+                                 'out.jpeg_quality': 70}],
             remappings=[('in', '/image_raw'),
                         ('out/compressed', '/dashboard/fpv/compressed')],
             output='screen',
         ),
     ]
 
-    # The FPV receiver (USB, UVC) as /image_raw, settings from
-    # docs/FPV_Video_Receiver_Setup_UVC_Receiver_to_ROS.md. Not plugged in: no video,
-    # the rest runs. perception.launch.py opens the same device: run one or the other.
-    video = arg('video_device')
-    if video == 'auto':
-        video = find_receiver() or f'(no "{RECEIVER_NAME}" device)'
-    camera = arg('camera') == 'true'
-    if camera and os.path.exists(video):
-        actions.append(Node(
-            package='usb_cam', executable='usb_cam_node_exe', output='screen',
-            # yuyv2rgb: rgb8 frames, which fpv_republish compresses. Raw only: the
-            # compressedDepth plugin errors on every colour frame once anything (the
-            # bag) subscribes, and the dashboard's JPEG comes from fpv_republish.
-            parameters=[{'video_device': video, 'image_width': 720, 'image_height': 576,
-                         'pixel_format': 'yuyv2rgb', 'framerate': 25.0,
-                         'image_raw.enable_pub_plugins': ['image_transport/raw']}],
+    # The FPV receiver (USB, UVC) as /image_raw, whenever it is plugged in: the
+    # script waits for it and restarts usb_cam after a re-plug (scripts/fpv_receiver.sh).
+    # perception.launch.py opens the same device: run one or the other.
+    if arg('camera') == 'true':
+        actions.append(ExecuteProcess(
+            cmd=['bash', os.path.join(share, 'scripts', 'fpv_receiver.sh'),
+                 arg('video_device')],
+            name='fpv_receiver', output='screen',
         ))
-    elif camera:
-        actions.append(LogInfo(msg=f'No FPV receiver at {video}: no video. Plug it in '
-                                   '(v4l2-ctl --list-devices) and restart, or set '
-                                   'CAMERA_DEVICE'))
+
+    # Warnings from make drone (Wi-Fi power saving), in red once the start-up
+    # text has scrolled past.
+    warning = os.environ.get('DRONE_WARNING', '').strip()
+    if warning:
+        actions.append(TimerAction(period=BRIDGE_DELAY_S + 4.0, actions=[
+            LogInfo(msg=f'{RED}{line}{RESET}') for line in warning.splitlines()]))
 
     if arg('record') == 'true':
         # Everything but the raw video (the compressed copy is kept). Open the

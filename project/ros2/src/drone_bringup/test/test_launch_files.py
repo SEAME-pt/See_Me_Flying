@@ -32,7 +32,7 @@ from ament_index_python.packages import get_package_prefix, get_package_share_di
 from drone_sim.person_walk import load_missions
 from launch import LaunchContext
 from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess,
-                            IncludeLaunchDescription, OpaqueFunction)
+                            IncludeLaunchDescription, OpaqueFunction, TimerAction)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.utilities import perform_substitutions
 from launch_ros.actions import Node
@@ -150,6 +150,8 @@ def started(actions):
     """Return {executable: arguments given to Node} of every node."""
     nodes = {}
     for action in actions:
+        if isinstance(action, TimerAction):   # started a little later
+            nodes.update(started(action.actions))
         if isinstance(action, RecordedNode):
             nodes[action.recorded['executable']] = action.recorded
     return nodes
