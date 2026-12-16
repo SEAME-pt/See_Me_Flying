@@ -50,6 +50,23 @@ link_model:
     jitter_s: 0.015    # s, so 5-20 ms one way: covers the RTT up to about its p97
     seed: -1           # < 0: different delays every run
 
+inav_model:
+  ros__parameters:
+    # drone:=brook: INAV between fc_bridge and Gazebo, like on the real drone
+    # (drone_sim/inav_sim.py). Its airframe's part: airframes/brook/inav_model.yaml.
+    rate_hz: 100.0            # INAV's navigation loop (estimate)
+    # The sticks are fc_bridge's: the same full-stick speeds and timeout.
+    max_speed_xy: 0.5         # = fc_bridge max_speed_xy
+    max_speed_z: 0.3          # = fc_bridge max_speed_z
+    max_yaw_rate: 1.0         # = fc_bridge max_yaw_rate
+    setpoint_timeout_s: 0.3   # = fc_bridge setpoint_timeout_s
+    # Steering Gazebo onto INAV's flight: with the airframe's track_gain of 5 /s,
+    # about critically damped. Further from INAV than resync_m (a wall, a table),
+    # INAV is moved to where the drone is.
+    position_gain: 6.0        # 1/s^2
+    yaw_gain: 2.0             # 1/s
+    resync_m: 0.5             # m
+
 safety_manager:
   ros__parameters:
     priority: ["radio", "manual", "mission"]   # highest first; topics cmd/<name>

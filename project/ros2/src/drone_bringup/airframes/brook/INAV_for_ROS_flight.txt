@@ -1,0 +1,36 @@
+# What our ROS stack needs from INAV, on top of the drone's diff all (#285).
+# A proposal: not on the drone yet. The sim's INAV model reads it after the diff
+#   ros2 run drone_sim inav_response goto --diff INAV_diff_2026-12-11.txt --diff INAV_for_ROS_flight.txt
+# To put it on the drone: agree it with whoever owns the INAV setup, paste it into
+# the INAV CLI, `save`, then save a new diff all next to this file.
+# (Comments on lines of their own: the CLI takes no comment after a value.)
+
+# NAV POSHOLD on the ALTHOLD switch (AUX4 high), in place of SURFACE (aux 4).
+# With SURFACE the throttle stick is a height above the ground (0 to 1 m),
+# while fc_bridge sends a climb rate: the mission could not hold 1.2 m.
+aux 4 11 3 1900 2050
+
+# Sticks are speeds (CRUISE), full stick = fc_bridge's full stick (0.5 m/s).
+# Without POSHOLD + CRUISE a stick is a tilt, and the drone keeps speeding up.
+set nav_user_control_mode = CRUISE
+set nav_manual_speed = 50
+
+# fc_bridge's centred throttle is "hold" however ALTHOLD was switched on.
+set nav_mc_althold_throttle = MID_STICK
+
+# EZ Tune sets rc_expo and the rates from ez_rate and rewrites them: off first
+# (the PIDs it computed stay). Then no expo, and full yaw stick = 60 deg/s,
+# fc_bridge's full yaw (1.0 rad/s).
+set ez_enabled = OFF
+
+control_profile 1
+set rc_expo = 0
+set rc_yaw_expo = 0
+set yaw_rate = 6
+# ALTHOLD holds at idle + thr_mid % of the throttle range: 1540 with the
+# default 50. min_check 1100 makes fc_bridge's centred 1500 read as 1488, so
+# climbs under 0.06 m/s did nothing while any descent counted, and the mission
+# hovered 4-6 cm low. At 44 % the hold point is 1484: centred holds, and climbs
+# and descents count alike from about 0.03 m/s. With thr_expo 0 the throttle
+# curve is a straight line, so thr_mid changes nothing else (manual flying, arming).
+set thr_mid = 44

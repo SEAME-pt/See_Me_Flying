@@ -15,14 +15,19 @@ In each world:
 - exactly one model has a velocity controller on the topics gz_bridge.yaml
   sends to (/X3/gazebo/command/twist and /X3/enable): that is the drone. Its
   plugins are on its <include> or, for our own models (model://x3), in the
-  model's .sdf;
+  model's .sdf, checked with every airframe (drone:=x3, drone:=brook);
 - the drone publishes odometry on the topic gz_bridge.yaml reads, which becomes
   /X3/odom for fc_bridge and /sim/ground_truth for the tests;
 - the drone starts on the ground, as the mission and the flight test expect,
   and its Fuel model is pinned to a version;
 - every model:// it uses exists.
-Every model in drone_bringup/models/ has its .sdf and the textures and meshes
-it names, and worlds and models are installed, or the launch can't find them.
+Every model in drone_bringup/models/ (and every airframes/<name>/x3) has its
+.sdf and the textures and meshes it names, and worlds, models and airframes
+are installed, or the launch can't find them.
+
+Each airframe can stand in for the X3: a model named x3 with the X3's links,
+joints and visuals (the worlds change it by those names, fc_telemetry reads its
+rotor joints), whose velocity controller knows its motors' constants.
 
 Catches: a new world where the drone ignores our commands, has no odometry
 (fc_bridge never sees it move), or misses a model or texture. Today those show
@@ -31,12 +36,14 @@ up only when someone opens that world by hand.
 
 import glob
 import importlib.util
+import math
 import os
 from pathlib import Path
 import re
 from xml.etree import ElementTree
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
+from drone_sim.inav_model import Settings
 from launch import LaunchContext
 from launch.actions import DeclareLaunchArgument
 from launch.utilities import perform_substitutions
@@ -46,7 +53,11 @@ import yaml
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 WORLDS_DIR = PACKAGE_DIR / 'worlds'
 MODELS_DIR = PACKAGE_DIR / 'models'
+AIRFRAMES_DIR = PACKAGE_DIR / 'airframes'
 BRIDGE = PACKAGE_DIR / 'config' / 'gz_bridge.yaml'
+SIM_YAML = PACKAGE_DIR / 'config' / 'sim.yaml'
+# The drone's INAV settings, kept by whoever sets up its flight controller.
+HARDWARE_FC_DIR = PACKAGE_DIR.parents[2] / 'hardware' / 'flight-controller'
 FPV_GUI = PACKAGE_DIR / 'config' / 'gui' / 'fpv.config'
 LAUNCH_FILE = PACKAGE_DIR / 'launch' / 'sim.launch.py'
 
@@ -95,10 +106,27 @@ def model_name(element):
     if uri.startswith('http') and fuel:
         return FUEL_MODEL_NAMES.get(fuel.group(1).lower())
     if uri.startswith('model://'):
-        sdf = model_sdf(MODELS_DIR / uri[len('model://'):].split('/')[0])
+        sdf = model_sdf(find_model(uri, [MODELS_DIR]))
         if sdf is not None:
             return ElementTree.parse(sdf).getroot().find('model').get('name')
     return None
+
+
+def airframes():
+    """Return {drone:= value: the folders Gazebo looks in for model://, in order}."""
+    found = {'x3': [MODELS_DIR]}
+    if AIRFRAMES_DIR.is_dir():
+        for folder in sorted(AIRFRAMES_DIR.iterdir()):
+            if folder.is_dir():
+                found[folder.name] = [folder, MODELS_DIR]
+    return found
+
+
+def find_model(uri, places):
+    """Return the folder of a model://name: the first of places that has it."""
+    name = uri[len('model://'):].split('/')[0]
+    return next((p / name for p in places if (p / name / 'model.config').is_file()),
+                places[-1] / name)
 
 
 def model_sdf(model_dir):
@@ -110,17 +138,18 @@ def model_sdf(model_dir):
     return model_dir / sdf if sdf else None
 
 
-def plugins_of(element):
+def plugins_of(element, places=(MODELS_DIR,)):
     """
     Return the plugins of a <model> or <include>.
 
     An <include> of one of our models (model://...) also brings the plugins in
     that model's .sdf: models/x3 carries its own motors and velocity controller.
+    places: where Gazebo looks for model://, in order (an airframe first).
     """
     plugins = element.findall('plugin')
     uri = text(element, 'uri', '') if element.tag == 'include' else ''
     if uri.startswith('model://'):
-        sdf = model_sdf(MODELS_DIR / uri[len('model://'):].split('/')[0])
+        sdf = model_sdf(find_model(uri, list(places)))
         model = ElementTree.parse(sdf).getroot().find('model') if sdf and sdf.is_file() else None
         if model is not None:
             plugins += model.findall('plugin')
@@ -206,11 +235,17 @@ def bridge():
     return bridge_topics()
 
 
-def the_drone(world, bridge):
+@pytest.fixture(params=list(airframes()))
+def drone(request):
+    """Where Gazebo looks for model:// with drone:=<this airframe>."""
+    return airframes()[request.param]
+
+
+def the_drone(world, bridge, places=(MODELS_DIR,)):
     """Return the <model> or <include> whose velocity controller takes our commands."""
     found = []
     for element in models_in(world.element):
-        for plugin in plugins_of(element):
+        for plugin in plugins_of(element, places):
             if kind(plugin) == 'MulticopterVelocityControl':
                 twist, _ = velocity_topics(plugin)
                 if twist in bridge['twist']:
@@ -235,8 +270,8 @@ def test_world_loads_physics(world):
         f'{world.path.name}: no gz-sim-physics-system plugin, so nothing would move')
 
 
-def test_drone_takes_our_commands(world, bridge):
-    _, plugin = the_drone(world, bridge)
+def test_drone_takes_our_commands(world, bridge, drone):
+    _, plugin = the_drone(world, bridge, drone)
     _, enable = velocity_topics(plugin)
     assert enable in bridge['enable'], (
         f'{world.path.name}: the drone is enabled on {enable}, the bridge sends to '
@@ -308,7 +343,9 @@ def test_drone_has_the_fpv_camera(world, bridge):
 
 
 def model_dirs():
-    return sorted(d for d in MODELS_DIR.iterdir() if d.is_dir()) if MODELS_DIR.is_dir() else []
+    """Return every model folder: models/* and each airframe's x3."""
+    models = sorted(d for d in MODELS_DIR.iterdir() if d.is_dir()) if MODELS_DIR.is_dir() else []
+    return models + [places[0] / 'x3' for name, places in airframes().items() if name != 'x3']
 
 
 def test_every_model_has_its_files():
@@ -337,10 +374,174 @@ def test_every_model_has_its_files():
 
 def test_worlds_and_models_are_installed():
     ours = [Path('worlds') / p.name for p in sorted(WORLDS_DIR.glob('*.sdf'))]
-    ours += [Path('models') / d.name / 'model.config' for d in model_dirs()]
+    ours += [d.relative_to(PACKAGE_DIR) / 'model.config' for d in model_dirs()]
     if not ours:
         pytest.skip('no worlds or models in drone_bringup yet (they come with feature/153)')
     share = Path(get_package_share_directory('drone_bringup'))
     missing = [str(p) for p in ours if not (share / p).is_file()]
     assert not missing, (f'not installed to {share}: {missing}; add the folder to '
                          'install(DIRECTORY ...) in CMakeLists.txt')
+
+
+# ---------- the airframes (drone:=) ----------
+
+def airframe_sdf(name):
+    return model_sdf(airframes()[name][0] / 'x3')
+
+
+def names(sdf):
+    """Return the model's name and the names of its links, joints and visuals."""
+    model = ElementTree.parse(sdf).getroot().find('model')
+    return {'model': {model.get('name')},
+            'links': {e.get('name') for e in model.iter('link')},
+            'joints': {e.get('name') for e in model.iter('joint')},
+            'visuals': {e.get('name') for e in model.iter('visual')}}
+
+
+@pytest.mark.parametrize('name', [n for n in airframes() if n != 'x3'])
+def test_airframe_can_stand_in_for_the_x3(name):
+    # The worlds include model://x3 and change it by element names
+    # (experimental:params), fc_telemetry reads X3/rotor_N_joint, and the
+    # topics are /model/x3/...: a renamed part breaks them without an error.
+    x3, other = names(airframe_sdf('x3')), names(airframe_sdf(name))
+    for what in x3:
+        assert other[what] == x3[what], (
+            f'airframes/{name}/x3: {what} differ from models/x3: '
+            f'missing {sorted(x3[what] - other[what])}, extra {sorted(other[what] - x3[what])}')
+
+
+@pytest.mark.parametrize('name', list(airframes()))
+def test_controller_knows_its_motors(name):
+    # The velocity controller turns forces into rotor speeds with its own copy of
+    # each motor's constants; a different copy makes it push wrong.
+    model = ElementTree.parse(airframe_sdf(name)).getroot().find('model')
+    motors = {text(p, 'jointName'): (float(text(p, 'motorConstant')),
+                                     float(text(p, 'momentConstant')))
+              for p in model.findall('plugin') if kind(p) == 'MulticopterMotorModel'
+              and float(text(p, 'motorConstant', '0')) > 0}     # drawn props: 0
+    (control,) = [p for p in model.findall('plugin') if kind(p) == 'MulticopterVelocityControl']
+    known = {text(r, 'jointName'): (float(text(r, 'forceConstant')),
+                                    float(text(r, 'momentConstant')))
+             for r in control.iter('rotor')}
+    assert motors == known, f'{name}: motors {motors}, the controller thinks {known}'
+
+
+def mass_and_velocity_gain(name):
+    model = ElementTree.parse(airframe_sdf(name)).getroot().find('model')
+    mass = sum(float(text(link, 'inertial/mass', '0')) for link in model.iter('link'))
+    (control,) = [p for p in model.findall('plugin') if kind(p) == 'MulticopterVelocityControl']
+    return mass, [float(g) for g in text(control, 'velocityGain').split()]
+
+
+def inav_params(name):
+    """Return the airframe's inav_model.yaml parameters, or None: it flies without INAV."""
+    path = airframes()[name][0] / 'inav_model.yaml'
+    if name == 'x3' or not path.is_file():
+        return None
+    with open(path) as f:
+        return yaml.safe_load(f)['inav_model']['ros__parameters']
+
+
+WITHOUT_INAV = [n for n in airframes() if n != 'x3' and inav_params(n) is None]
+WITH_INAV = [n for n in airframes() if inav_params(n) is not None]
+
+
+@pytest.mark.parametrize('name', WITHOUT_INAV)
+def test_airframe_responds_like_the_x3(name):
+    # Step 2 of #285: velocityGain is a force per m/s, so it scales with the
+    # mass for the same response. Airframes flown by INAV are steered by it instead.
+    x3_mass, x3_gain = mass_and_velocity_gain('x3')
+    mass, gain = mass_and_velocity_gain(name)
+    for axis in range(3):
+        assert abs(gain[axis] / mass - x3_gain[axis] / x3_mass) < 0.01 * x3_gain[axis] / x3_mass, (
+            f'{name}: velocityGain / mass = {gain[axis] / mass:.3f} /s, the X3 has '
+            f'{x3_gain[axis] / x3_mass:.3f} /s')
+
+
+def xyz(element):
+    """Return the x, y, z of an element's <pose> (0 if it has none)."""
+    pose = text(element, 'pose', '0 0 0 0 0 0').split()
+    return [float(v) for v in pose[:3]]
+
+
+def half_height(geometry):
+    """Return how far an (upright) collision shape reaches below its centre."""
+    shape = geometry[0]
+    if shape.tag == 'box':
+        return float(text(shape, 'size').split()[2]) / 2.0
+    if shape.tag == 'cylinder':
+        return float(text(shape, 'length')) / 2.0
+    return float(text(shape, 'radius'))         # sphere
+
+
+def body(name):
+    """Return the airframe's mass, yaw inertia about its origin, and its lowest point (m)."""
+    model = ElementTree.parse(airframe_sdf(name)).getroot().find('model')
+    mass = izz = 0.0
+    lowest = math.inf
+    for link in model.iter('link'):
+        x, y, z = xyz(link)
+        m = float(text(link, 'inertial/mass', '0'))
+        mass += m
+        izz += float(text(link, 'inertial/inertia/izz', '0')) + m * (x * x + y * y)
+        for collision in link.iter('collision'):
+            bottom = z + xyz(collision)[2] - half_height(collision.find('geometry'))
+            lowest = min(lowest, bottom)
+    return mass, izz, lowest
+
+
+@pytest.mark.parametrize('name', WITH_INAV)
+def test_inav_knows_how_gazebo_follows(name):
+    # inav_model steers Gazebo's velocity controller with these numbers
+    # (drone_sim/inav_sim.py): wrong ones and the drone lags behind INAV, or
+    # overshoots it, or INAV's ground is not Gazebo's.
+    p = inav_params(name)
+    model = ElementTree.parse(airframe_sdf(name)).getroot().find('model')
+    mass, izz, lowest = body(name)
+    (control,) = [c for c in model.findall('plugin') if kind(c) == 'MulticopterVelocityControl']
+    for gain in mass_and_velocity_gain(name)[1]:
+        assert gain / mass == pytest.approx(p['track_gain'], rel=0.01), 'track_gain'
+    motors = [(float(text(m, 'motorConstant')), float(text(m, 'rotorDragCoefficient')))
+              for m in model.findall('plugin') if kind(m) == 'MulticopterMotorModel'
+              and float(text(m, 'motorConstant', '0')) > 0]
+    hover = math.sqrt(mass * 9.80665 / sum(k for k, _ in motors))   # rad/s, every rotor
+    drag = sum(c for _, c in motors) * hover / mass
+    assert drag == pytest.approx(p['drag'], rel=0.02), 'drag'
+    rate_gain = float(text(control, 'angularRateGain').split()[2])
+    assert izz / rate_gain == pytest.approx(p['yaw_lag'], rel=0.02), 'yaw_lag'
+    assert -lowest == pytest.approx(p['rest_height'], abs=0.001), 'rest_height'
+
+
+def inav_files(name):
+    """Return the airframe's INAV settings files: the drone's diff, then the proposal."""
+    p = inav_params(name)
+    return p['drone_settings'] + p.get('proposal_settings', [])
+
+
+@pytest.mark.parametrize('name', WITH_INAV)
+def test_inav_settings_are_the_drones(name):
+    # Copies of project/hardware/flight-controller's files: a package installs
+    # only its own. Change one without the other and the sim flies another INAV.
+    for file in inav_files(name):
+        ours = airframes()[name][0] / file
+        assert ours.is_file(), f'airframes/{name}/{file}: missing'
+        theirs = HARDWARE_FC_DIR / file
+        if theirs.is_file():
+            assert ours.read_text() == theirs.read_text(), (
+                f'airframes/{name}/{file} differs from project/hardware/flight-controller/'
+                f'{file}: copy the right one over the other')
+
+
+@pytest.mark.parametrize('name', WITH_INAV)
+def test_inav_flies_fc_bridges_sticks_as_speeds(name):
+    # With POSHOLD in CRUISE a stick is a speed, full stick nav_manual_speed; and
+    # full throttle and yaw are the climb and turn rates. They must be fc_bridge's
+    # full stick, or the mission's speeds come out wrong (or, as a tilt, never stop).
+    folder = airframes()[name][0]
+    s = Settings.from_diff(*[(folder / f).read_text() for f in inav_files(name)])
+    with open(SIM_YAML) as f:
+        fc = yaml.safe_load(f)['fc_bridge']['ros__parameters']
+    assert s.poshold and s.nav_user_control_mode == 'CRUISE'
+    assert s.nav_manual_speed / 100.0 == pytest.approx(fc['max_speed_xy'])
+    assert s.nav_mc_manual_climb_rate / 100.0 == pytest.approx(fc['max_speed_z'])
+    assert math.radians(s.yaw_rate * 10.0) == pytest.approx(fc['max_yaw_rate'], rel=0.05)

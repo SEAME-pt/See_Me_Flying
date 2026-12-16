@@ -184,16 +184,16 @@ See_Me_Flying/
     ├── ros2/                    the colcon workspace (mounted as ~/ros2_ws in the container)
     │   ├── README.md            every node, topic, parameter, test and known issue
     │   └── src/
-    │       ├── drone_bringup/   sim.launch.py, config/sim.yaml, worlds/, models/room/, stack tests
+    │       ├── drone_bringup/   sim.launch.py, config/sim.yaml, worlds/, models/, airframes/brook/, stack tests
     │       ├── drone_fc_bridge/ fc_bridge (the only node that commands the drone) + watchdog
     │       ├── drone_interfaces/ FcStatus, OpticalFlow, RcChannels, MotorOutputs; Takeoff, Goto, Land
     │       ├── drone_mission/   mission (action servers) + demo_flight
     │       ├── drone_safety/    safety_manager (picks the command source)
-    │       ├── drone_sim/       flow_model, estimator, flow_check, odom_check
+    │       ├── drone_sim/       flow_model, estimator, flow_check, odom_check, inav_model, inav_response
     │       ├── drone_teleop/    radio_teleop (RadioMaster in the sim)
     │       └── drone_monitoring/ metrics_exporter
     ├── scripts/                 what the Makefile runs (sim, tests, bench, motor music, logbook)
-    │   └── ros2_tools/          arm_bounce.py, odom_yaw.py
+    │   └── ros2_tools/          arm_bounce.py, odom_yaw.py, bag_track.py
     ├── telemetry/               MSP tools for the ground computer, ESP12 setup guide
     │   ├── inav/                INAV firmware notes, MSP captures and rate runs
     │   ├── msp_dashboard/       C++ terminal dashboard + msp_gateway
@@ -214,7 +214,7 @@ See_Me_Flying/
 | Area | Document |
 | --- | --- |
 | ROS 2 | [ROS 2 stack: nodes, topics, parameters, tests, known issues](project/ros2/README.md) |
-| Simulator | [Simulated sensors (flow, rangefinder, estimator)](docs/SIM_Sensors.md) |
+| Simulator | [Simulated sensors (flow, rangefinder, estimator)](docs/SIM_Sensors.md) · [Sim airframes and INAV (the Brook, INAV in the loop)](docs/SIM_Airframes_INAV.md) |
 | Tests | [CI tests: what exists and what to add](docs/CI_Tests.md) · [Logs: test runs and measurements](project/logs/README.md) |
 | Tests | [Wi-Fi latency](docs/Telemetry_test.md) · [ELRS and ESP interference](docs/ELRS_ESP_Interferance.md) · [Li-Po battery readings](docs/Li-Po_Battery_Tests.md) |
 | Hardware | [Hardware overview](project/hardware/README.md) · [Ground station](docs/Groundstation.md) |
@@ -274,6 +274,8 @@ Both build the workspace first, fly in `room_world.sdf`, and ask for the camera 
 ```
 
 The keyboard publishes on `/cmd/manual`. To fly the scripted square instead, launch by hand with `ros2 launch drone_bringup sim.launch.py radio:=false demo:=true` (every launch argument is in the [ROS 2 stack](project/ros2/README.md#launch-files)).
+
+To fly our drone instead of the X3, add `drone:=brook`: it flies through a model of its INAV, like the real one ([Sim airframes and INAV](docs/SIM_Airframes_INAV.md)). With the path lines: `make sim-paths ARGS="drone:=brook"`, or `ARGS="drone:=brook inav:=today"` for the drone's INAV as it is set up now.
 
 #### Flying with the RadioMaster (`sim-joy`)
 

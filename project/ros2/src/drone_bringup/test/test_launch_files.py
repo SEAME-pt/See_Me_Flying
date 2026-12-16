@@ -16,8 +16,10 @@ a node that starts without sim.yaml, the inav backend starting Gazebo or the
 radio nodes, a node on wall time in the sim (or sim time on the real drone), a Foxglove
 dashboard that viewers could publish through,
 a source publishing on the wrong topic, a launch argument renamed (ros2 launch
-silently ignores unknown names, so the tests here refuse them), and a package
-the launch needs but does not check for before starting Gazebo.
+silently ignores unknown names, so the tests here refuse them), a package
+the launch needs but does not check for before starting Gazebo, a drone:=
+that Gazebo would not pick up, and fc_bridge's commands not reaching Gazebo
+through INAV when the airframe flies with it.
 """
 
 import importlib.util
@@ -29,8 +31,8 @@ from xml.etree import ElementTree
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from drone_sim.person_walk import load_missions
 from launch import LaunchContext
-from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
-                            OpaqueFunction)
+from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess,
+                            IncludeLaunchDescription, OpaqueFunction)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.utilities import perform_substitutions
 from launch_ros.actions import Node
@@ -70,6 +72,14 @@ class RecordedInclude(IncludeLaunchDescription):
         self.path = source.path
 
 
+class RecordedEnvironment(AppendEnvironmentVariable):
+    """Keeps the variable, the value and whether it goes first (prepend)."""
+
+    def __init__(self, name, value, prepend=False, **kwargs):
+        super().__init__(name, value, prepend=prepend, **kwargs)
+        self.recorded = (name, value, prepend)
+
+
 def load_launch_file():
     spec = importlib.util.spec_from_file_location('sim_launch', LAUNCH_FILE)
     module = importlib.util.module_from_spec(spec)
@@ -95,6 +105,7 @@ def launch(*, gz_running=(), missing=(), **arguments):
     module.Node = RecordedNode
     module.IncludeLaunchDescription = RecordedInclude
     module.PythonLaunchDescriptionSource = RecordedSource
+    module.AppendEnvironmentVariable = RecordedEnvironment
     module.gz_servers_in_my_partition = lambda: list(gz_running)
 
     def share(package):
@@ -164,6 +175,13 @@ def values(node):
 
 def remaps(node):
     return dict(node.get('remappings', []))
+
+
+def model_paths(actions):
+    """Return [(folder, goes first)] added to GZ_SIM_RESOURCE_PATH, in order."""
+    return [(value, prepend) for name, value, prepend in
+            (a.recorded for a in actions if isinstance(a, RecordedEnvironment))
+            if name == 'GZ_SIM_RESOURCE_PATH']
 
 
 # ---------- which nodes start ----------
@@ -309,6 +327,71 @@ def test_camera_picks_the_window_view():
         assert len(follows) == (camera == 'follow'), camera
     assert not [a for a in launch(camera='follow', headless='true')
                 if type(a) is ExecuteProcess]
+
+
+# ---------- which drone flies (drone:=) ----------
+
+def test_the_x3_is_the_default_drone():
+    share = get_package_share_directory('drone_bringup')
+    assert model_paths(launch()) == [(os.path.join(share, 'models'), False)]
+
+
+def test_the_brook_is_found_before_the_x3():
+    # Both are model://x3: Gazebo takes the first folder that has one.
+    share = get_package_share_directory('drone_bringup')
+    brook = os.path.join(share, 'airframes', 'brook')
+    assert (brook, True) in model_paths(launch(drone='brook'))
+    assert (os.path.join(share, 'models'), False) in model_paths(launch(drone='brook'))
+    assert os.path.isfile(os.path.join(brook, 'x3', 'model.sdf')), 'not installed'
+
+
+def test_the_brook_needs_a_world_with_our_x3():
+    # wall_world.sdf has Fuel's X3 directly: it would fly the X3 without a word.
+    with pytest.raises(RuntimeError, match='model://x3'):
+        launch(drone='brook', world='wall_world.sdf')
+    launch(drone='brook', world='room_world.sdf')
+
+
+def test_the_real_drone_has_no_airframe_to_pick():
+    assert model_paths(launch(backend='inav', drone='brook')) == []
+
+
+def test_only_the_brook_flies_through_inav():
+    assert 'inav_model' not in started(launch())
+    assert 'inav_model' in started(launch(drone='brook'))
+    assert 'inav_model' not in started(launch(backend='inav', drone='brook'))   # the real one
+
+
+def test_the_brooks_inav_reads_its_own_settings():
+    brook = os.path.join(get_package_share_directory('drone_bringup'), 'airframes', 'brook')
+    node = started(launch(drone='brook'))['inav_model']
+    assert os.path.join(brook, 'inav_model.yaml') in files(node)
+    assert values(node)['airframe_dir'] == brook
+
+
+def test_inav_today_leaves_the_proposal_out():
+    assert values(started(launch(drone='brook'))['inav_model'])['proposal'] is True
+    assert values(started(launch(drone='brook', inav='today'))['inav_model'])['proposal'] is False
+
+
+def test_inav_refuses_other_settings():
+    # inav:= has no `choices` (see INAV_SETTINGS in sim.launch.py), so check it here.
+    with pytest.raises(RuntimeError, match='inav:=yesterday'):
+        launch(drone='brook', inav='yesterday')
+
+
+def test_with_inav_the_command_goes_through_it():
+    # fc_bridge -> link_model -> inav_model -> Gazebo (gz_twist_topic, its default).
+    nodes = started(launch(drone='brook'))
+    into_inav = values(nodes['inav_model'])['command_topic']
+    assert values(nodes['fc_bridge'])['gz_twist_topic'] == '/sim/onboard/command'
+    assert values(nodes['link_model'])['gz_twist_topic'] == into_inav
+    assert 'gz_twist_topic' not in values(nodes['inav_model'])
+    # Without the link: fc_bridge -> inav_model -> Gazebo.
+    nodes = started(launch(drone='brook', link='false'))
+    assert values(nodes['fc_bridge'])['gz_twist_topic'] == into_inav
+    # The X3: straight on, as before.
+    assert 'gz_twist_topic' not in values(started(launch())['link_model'])
 
 
 # ---------- how the nodes are wired ----------

@@ -48,7 +48,8 @@ The original **custom INAV target** had a bug regarding the gyro, present only i
 | vbat\_warning\_cell\_voltage / vbat\_min\_cell\_voltage | 3.50 V / 3.30 V | With 100% sag compensation |
 ## Files
 
-- The custom target build and every configuration backup (INAV `diff all` of 26 Oct 2026, the Betaflight 4.5.1 fallback, the accelerometer calibration): [`project/hardware/flight-controller/`](../../hardware/flight-controller/).
+- The custom target build and every configuration backup (INAV `diff all` of 26 Oct and 11 Dec 2026, the Betaflight 4.5.1 fallback, the accelerometer calibration): [`project/hardware/flight-controller/`](../../hardware/flight-controller/).
+- What ROS needs from INAV to fly the drone, a proposal checked in the sim but not on the drone yet: [`INAV_for_ROS_flight.txt`](../../hardware/flight-controller/INAV_for_ROS_flight.txt). Why each line is there: [Sim airframes and INAV](../../../docs/SIM_Airframes_INAV.md#what-the-sim-found-for-the-real-drone).
 - Later INAV changes, such as MSP RC OVERRIDE on Nov 17: [FC config of Nov 17](../../logs/measurements/inav_rc_override/fc_config_2026-11-17/README.md).
 - `msp/captures/`: real MSP replies recorded from the drone (`flat_still`, `tilted`, `flow_moving`, `radio_off`), saved with `msp_bench.py --capture <state>` (`make capture STATE=...`; the first ones were made with `msp_inventory.py`, now removed). The telemetry tests replay them, and `drone_fc_bridge/test/data/` holds copies for the C++ tests.
 - `msp/rates/`: MSP reply rates measured with the old `msp_inventory.py rate` (kept for comparison; `msp_bench.py` measures rates now).
