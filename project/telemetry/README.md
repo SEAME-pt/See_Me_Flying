@@ -520,4 +520,4 @@ INAV's messages are decoded in three places: `inav_telemetry.py` (Python), `msp_
 
 # Sprint
 
-[Sprint 2](docs/sprints/sprint_2)
+[Sprint 2](../../docs/sprints/sprint_2.md)

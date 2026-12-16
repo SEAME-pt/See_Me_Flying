@@ -104,7 +104,7 @@ Battery life is also a constraint that comes with the drone's specifications: th
 
 ## Wiring
 
-We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during [Sprint 0](sprint_0.md).
+We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during [Sprint 0](../../docs/sprints/sprint_0.md).
 
 | UART | Device | Voltage |
 | --- | --- | --- |
@@ -137,5 +137,5 @@ The ground station is not a fixed computer but whichever machine is, at any poin
 
 # Sprint
 
-[Sprint 1](docs/sprints/sprint_1)
-[Sprint 2](docs/sprints/sprint_2)
+[Sprint 1](../../docs/sprints/sprint_1.md)
+[Sprint 2](../../docs/sprints/sprint_2.md)

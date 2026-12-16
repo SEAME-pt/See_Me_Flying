@@ -181,7 +181,7 @@ See_Me_Flying/
 ├── compose.yaml                 dev container (seame-dev) + monitoring profile
 ├── monitoring/                  Prometheus config, Grafana "Drone health" dashboard, lichtblick/default-layout.json
 ├── docs/                        guides, test reports, sources (see the documentation map)
-├── sprints/                     sprint plans and reviews
+│   └── sprints/                 sprint plans and reviews
 ├── .github/                     CI (ci.yml, nightly.yml), issue template
 └── project/
     ├── Dockerfile               ROS 2 Jazzy image (Gazebo, camera, CV packages, onnxruntime)
@@ -189,11 +189,13 @@ See_Me_Flying/
     │   ├── README.md            every node, topic, parameter, test and known issue
     │   └── src/
     │       ├── drone_bringup/   sim.launch.py, config/sim.yaml, worlds/, models/room/, stack tests
+    │       ├── drone_dashboard/ fc_bridge topics as ready-to-show values for Lichtblick; listens only
     │       ├── drone_fc_bridge/ fc_bridge (the only node that commands the drone) + watchdog
     │       ├── drone_interfaces/ FcStatus, OpticalFlow, RcChannels, MotorOutputs; Takeoff, Goto, Land
     │       ├── drone_mission/   mission (action servers) + demo_flight
+    │       ├── drone_perception/ perception on the camera feed
     │       ├── drone_safety/    safety_manager (picks the command source)
-    │       ├── drone_sim/       flow_model, estimator, flow_check, odom_check
+    │       ├── drone_sim/       flow_model, estimator, fc_telemetry, link model, depth_view, path_viz, flow_check, odom_check
     │       ├── drone_teleop/    radio_teleop (RadioMaster in the sim)
     │       └── drone_monitoring/ metrics_exporter
     ├── scripts/                 what the Makefile runs (sim, tests, bench, motor music, logbook)
@@ -202,6 +204,8 @@ See_Me_Flying/
     │   ├── inav/                INAV firmware notes, MSP captures and rate runs
     │   ├── msp_dashboard/       C++ terminal dashboard + msp_gateway; tools/fake_fc.py (plays INAV)
     │   └── tests/               MSP framing and decoder tests (pytest)
+    ├── vision/                  C++ faces and people: detection, recognition, following (own Makefile)
+    ├── models/                  3D model of the room (Room.fbx)
     ├── hardware/                3D-print files, FC backups and target, ESC settings, ELRS build, wiring
     └── logs/                    every test run and measurement, one dated folder each
         ├── tests/               make test
@@ -219,16 +223,16 @@ See_Me_Flying/
 | Area | Document |
 | --- | --- |
 | ROS 2 | [ROS 2 stack: nodes, topics, parameters, tests, known issues](project/ros2/README.md) |
-| Simulator | [Simulated sensors (flow, rangefinder, estimator)](docs/SIM_Sensors.md) |
+| Simulator | [Sim stack nodes](docs/Drone-SIM-Stack.md) · [Simulated sensors (flow, rangefinder, estimator)](docs/SIM_Sensors.md) |
 | Tests | [CI tests: what exists and what to add](docs/CI_Tests.md) · [Logs: test runs and measurements](project/logs/README.md) |
 | Tests | [Wi-Fi latency](docs/Telemetry_test.md) · [ELRS and ESP interference](docs/ELRS_ESP_Interferance.md) · [Li-Po battery readings](docs/Li-Po_Battery_Tests.md) |
 | Hardware | [Hardware overview](project/hardware/README.md) · [Ground station](docs/Groundstation.md) |
 | Firmware | [INAV firmware choices](project/telemetry/inav/README.md) · [ExpressLRS flashing, bind and arming](docs/ELRS_Guide.md) |
 | Guides | [ESP12 setup and telemetry](project/telemetry/README.md) · [FPV video into ROS](docs/FPV_Video_Receiver_Setup_UVC_Receiver_to_ROS.md) · [Camera on a PC](docs/Video_Transmission.md) |
-| Vision | [Computer vision on the Ratel 2 feed](docs/Computer_Vision_Ratel2.md) · [Battery on or off for camera work](docs/Battery_On_Off_Camera_Work.md) |
+| Vision | [Computer vision on the Ratel 2 feed](docs/Computer_Vision_Ratel2.md) · [YOLO11n vs YOLOv8n](docs/YOLO_Model_Comparison.md) · [Faces and people in C++](project/vision/README.md) |
 | Tools | [MSP dashboard and gateway](project/telemetry/msp_dashboard/README.md) · [Wanhao Duplicator 12/230](docs/Wanhao_Duplicator_12-230.md) |
 | Sprints | [Sprints overview](docs/sprints/README.md) |
-| Resources | [What changed when copy-nando became main](docs/CHANGES.md) · [Sources](docs/Sources.md) |
+| Resources | [Sources](docs/Sources.md) |
 
 ### Using obsidian
 
@@ -549,8 +553,11 @@ USB UVC receiver on the ground computer (`/dev/video2`) → `usb_cam` in the con
 
 | Sprint | Period | Focus |
 | --- | --- | --- |
-| [Sprint 0](sprint_0.md) ✔ | 6–16 Oct 2026 | Onboarding, dev container, wiring plan, INAV flashing, setpoint publisher + watchdog |
-| [Sprint 1](sprint_1.md) ✔ | 19 Oct – 1 Nov 2026 | INAV telemetry over Wi-Fi, sim stack + teleop, FPV video to ROS, CI |
+| [Sprint 0](docs/sprints/sprint_0.md) ✔ | 6–16 Oct 2026 | Onboarding, dev container, wiring plan, INAV flashing, setpoint publisher + watchdog |
+| [Sprint 1](docs/sprints/sprint_1.md) ✔ | 19 Oct – 1 Nov 2026 | INAV telemetry over Wi-Fi, sim stack + teleop, FPV video to ROS, CI |
+| [Sprint 2](docs/sprints/sprint_2.md) ✔ | 2–15 Nov 2026 | Daily meetings started |
+| [Sprint 3](docs/sprints/sprint_3.md) | | |
+| [Sprint 4](docs/sprints/sprint_4.md) | | |
 
 ### Done
 

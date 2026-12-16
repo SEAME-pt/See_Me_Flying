@@ -175,4 +175,4 @@ a sudden turn of the camera can throw a far target out of a small ROI (raise `--
 
 # Sprint
 
-[Sprint 3](docs/sprints/sprint_3)
+[Sprint 3](../../docs/sprints/sprint_3.md)

@@ -95,4 +95,4 @@ Use one name per kind of measurement, and keep the same keys between runs so `hi
 
 # Sprint
 
-[Sprint 3](docs/sprints/sprint_3)
+[Sprint 3](../../docs/sprints/sprint_3.md)

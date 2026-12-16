@@ -60,4 +60,4 @@ The original **custom INAV target** had a bug regarding the gyro, present only i
 
 # Sprint
 
-[Sprint 1](docs/sprints/sprint_1)
+[Sprint 1](../../../docs/sprints/sprint_1.md)

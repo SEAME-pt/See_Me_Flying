@@ -13,6 +13,9 @@ The project follows an iterative development approach, with each sprint lasting 
 | ----------------------------------------------------- | -------------------- | ------------------------- |
 | **Sprint 0** — Onboarding & Baseline                  | 6 Oct – 16 Oct 2026  | [Sprint 0](sprint_0.md) |
 | **Sprint 1** — Telemetry, Simulation & Video          | 19 Oct – 1 Nov 2026  | [Sprint 1](sprint_1.md) |
+| **Sprint 2**                                          | 2 Nov – 15 Nov 2026  | [Sprint 2](sprint_2.md) |
+| **Sprint 3**                                          |                      | [Sprint 3](sprint_3.md) |
+| **Sprint 4**                                          |                      | [Sprint 4](sprint_4.md) |
 
 ## 🔗 Sprint Roadmap
 
@@ -28,9 +31,27 @@ The project follows an iterative development approach, with each sprint lasting 
 
 **Documentation:** [Sprint 1](sprint_1.md)
 
+### Sprint 2
+
+**Focus:** to be written.
+
+**Documentation:** [Sprint 2](sprint_2.md)
+
+### Sprint 3
+
+**Focus:** to be written.
+
+**Documentation:** [Sprint 3](sprint_3.md)
+
+### Sprint 4
+
+**Focus:** to be written.
+
+**Documentation:** [Sprint 4](sprint_4.md)
+
 ---
 
-*Project documentation is updated throughout each sprint. Where things stand today: [Status and roadmap](README.md#status-and-roadmap).*
+*Project documentation is updated throughout each sprint. Where things stand today: [Status and roadmap](../../README.md#status-and-roadmap).*
 
 # Tags
 

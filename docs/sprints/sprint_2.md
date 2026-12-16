@@ -9,3 +9,8 @@ title: Sprint 2
 # Sprint Outcome
 
 During this sprint daily reunions were established which made the group work in a much more organized and concise way
+
+
+# Tags
+
+#sprints

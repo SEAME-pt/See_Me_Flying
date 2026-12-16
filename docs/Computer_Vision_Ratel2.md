@@ -18,7 +18,7 @@ Both detectors publish the same message, `vision_msgs/Detection2DArray` on `/per
 **You need**
 
 - The camera chain working: `ros2 topic hz /image_raw` shows frames from the receiver.
-- The drone powered from a LiPo (lithium polymer) battery, props off, VTX (video transmitter) on low power, for every step that needs the live feed. [Battery on or off](Battery_On_Off_Camera_Work.md) says which steps those are.
+- The drone powered from a LiPo (lithium polymer) battery, props off, VTX (video transmitter) on low power, for every step that needs the live feed.
 - A printer, a flat board (cardboard or foam board) and tape.
 - For milestones 2 and 3: internet on the host, and ideally an NVIDIA GPU (graphics processing unit) or a Google Colab account for training.
 
@@ -396,4 +396,4 @@ Pretrained YOLO (`yolov8n.onnx`, 640, `CPUExecutionProvider`):
 
 # Sprint
 
-[Sprint 4](docs/sprints/sprint_4)
+[Sprint 4](sprints/sprint_4.md)

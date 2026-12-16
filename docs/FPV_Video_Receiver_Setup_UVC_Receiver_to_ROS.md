@@ -180,4 +180,4 @@ After these, the next step is a perception node: subscribe to `/image_raw`, conv
 
 # Sprint
 
-[Sprint 2](docs/sprints/sprint_2)
+[Sprint 2](sprints/sprint_2.md)

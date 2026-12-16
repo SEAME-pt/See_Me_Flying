@@ -194,4 +194,4 @@ noise: about two thirds of the readings land within ±σ of the true value.
 
 # Sprint
 
-[Sprint 2](docs/sprints/sprint_2)
+[Sprint 2](sprints/sprint_2.md)

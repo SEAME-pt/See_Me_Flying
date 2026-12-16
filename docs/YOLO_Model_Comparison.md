@@ -149,4 +149,4 @@ Same 1087 frames (run 1). For each class: in how many frames the model found it,
 
 # Sprint
 
-[Sprint 4](docs/sprints/sprint_4)
+[Sprint 4](sprints/sprint_4.md)

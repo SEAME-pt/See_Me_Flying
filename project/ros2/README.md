@@ -386,5 +386,5 @@ What the fc\_bridge interface contract asks for that does not exist today.
 
 # Sprint
 
-[Sprint 1](docs/sprints/sprint_1)
-[Sprint 3](docs/sprints/sprint_3)
+[Sprint 1](../../docs/sprints/sprint_1.md)
+[Sprint 3](../../docs/sprints/sprint_3.md)

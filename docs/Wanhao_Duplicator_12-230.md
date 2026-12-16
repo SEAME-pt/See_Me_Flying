@@ -30,4 +30,4 @@ The mounts we printed with it (ESP12, PMW3901), and the PrusaSlicer profiles we 
 
 # Sprint
 
-[Sprint 1](docs/sprints/sprint_1)
+[Sprint 1](sprints/sprint_1.md)

@@ -133,4 +133,4 @@ RSSI:	0 %
 
 # Sprint
 
-[Sprint 1](docs/sprints/sprint_1)
+[Sprint 1](sprints/sprint_1.md)
