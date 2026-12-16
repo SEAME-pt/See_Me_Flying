@@ -125,7 +125,7 @@ Same 1087 frames (run 1). For each class: in how many frames the model found it,
 - **yolo11n sees the real objects more often.** Mouse in 40 % of frames against 23 %, monitor/TV 46 % against 31 %, and less than half as many empty frames. That points to fewer missed objects, which is what issue #291's recall target is about.
 - **yolo11n also invents more.** `refrigerator` appears 6 times as often, and `bed` only with yolo11n. Both score below 0.7, like almost every false class here. `yolov8n` has a longer list of rare false classes (10 classes against 4), each in 1 to 3 frames.
 - **Lower median scores for yolo11n do not mean it is worse.** It also boxes harder cases (closed laptops, a mouse at a distance), which score lower and pull the median down. Scores are the model's confidence, not accuracy.
-- **Speed matters most on the drone, not on the laptop.** On the Raspberry Pi 5 with the Hailo HAT, the model is compiled and quantized to INT8 first, and the two models may compare differently there.
+- **Speed matters most on the official ground station, not on this laptop.** The drone carries no computer: detection runs on the ground station, the Lenovo ThinkPad P16 Gen 2 ([ground station](Groundstation.md)), on its NVIDIA GPU. The two models may compare differently there.
 
 ## What is not measured
 
@@ -136,12 +136,12 @@ Same 1087 frames (run 1). For each class: in how many frames the model found it,
   yolo detect val model=yolov8n.pt data=dataset/data.yaml
   ```
 
-- **Speed on the Raspberry Pi 5 with the Hailo HAT**, and accuracy after INT8 quantization. YOLOv8 is the model Hailo's toolchain supports best; YOLO11 has an attention block that can lose more accuracy when quantized.
+- **Speed on the official ground station**, the ThinkPad P16 Gen 2 with `onnxruntime-gpu` ([guide step 8.2](Computer_Vision_Ratel2.md#step-8-deploy-and-measure)).
 - **A custom-trained model.** Both are the pretrained COCO models. A model trained on Ratel 2 frames ([guide step 7](Computer_Vision_Ratel2.md#step-7-milestone-3-your-own-objects)) will change these numbers far more than the choice between the two.
 
 ## Decision
 
-`yolo11n` stays the default in `perception.launch.py` for now: it is 7 to 25 % slower on the laptop and detects noticeably more of the objects in the room. The choice is confirmed or reversed after the labelled accuracy test and the Hailo compile; switching back is only `model_path:=/home/dev/ros2_ws/models/yolov8n.onnx`.
+`yolo11n` stays the default in `perception.launch.py` for now: it is 7 to 25 % slower on the laptop and detects noticeably more of the objects in the room. The choice is confirmed or reversed after the labelled accuracy test and the speed test on the ThinkPad P16 GPU; switching back is only `model_path:=/home/dev/ros2_ws/models/yolov8n.onnx`.
 
 # Tags
 
