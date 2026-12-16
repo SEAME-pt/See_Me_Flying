@@ -134,3 +134,8 @@ The ground station is not a fixed computer but whichever machine is, at any poin
 # Tags
 
 #hardware
+
+# Sprint
+
+[Sprint 1](docs/sprints/sprint_1)
+[Sprint 2](docs/sprints/sprint_2)

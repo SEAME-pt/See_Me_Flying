@@ -35,3 +35,7 @@ Our drone was set up on R1, 5658 MHz. Every other band is basically the same reg
 # Tags
 
 #guides
+
+# Sprint
+
+[Sprint 1](docs/sprints/sprint_1)

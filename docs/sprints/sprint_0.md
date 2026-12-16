@@ -5,7 +5,6 @@ title: Sprint 0
 
 - **Period:** 6 October – 16 October 2026
 - **Duration:** 2 weeks
-- **Phase:** Onboarding & Baseline
 
 ### [Documents the selection of INAV 9.1.0 as the drone’s flight firmware, custom flight controller target configuration, sensor calibration, safety switch setup, and the technical challenges encountered during setup.](project/telemetry/inav/README.md)
 

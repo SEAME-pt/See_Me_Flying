@@ -191,3 +191,7 @@ noise: about two thirds of the readings land within ±σ of the true value.
 # Tags
 
 #simulator
+
+# Sprint
+
+[Sprint 2](docs/sprints/sprint_2)

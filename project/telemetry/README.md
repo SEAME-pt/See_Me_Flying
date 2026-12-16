@@ -517,3 +517,7 @@ INAV's messages are decoded in three places: `inav_telemetry.py` (Python), `msp_
 # Tags
 
 #guides
+
+# Sprint
+
+[Sprint 2](docs/sprints/sprint_2)

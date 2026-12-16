@@ -5,7 +5,6 @@ title: Sprint 1
 
 - **Period:** 19 October – 1 November 2026
 - **Duration:** 2 weeks
-- **Phase:** Implementation
 
 > [!NOTE]
 > This page was put together from the other project documents on Nov 19. Add the sprint review's own notes (goals, what slipped, retrospective) where they belong.

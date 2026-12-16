@@ -172,3 +172,7 @@ a sudden turn of the camera can throw a far target out of a small ROI (raise `--
 # Tags
 
 #firmware 
+
+# Sprint
+
+[Sprint 3](docs/sprints/sprint_3)
