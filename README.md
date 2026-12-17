@@ -555,9 +555,9 @@ USB UVC receiver on the ground computer (`/dev/video2`) → `usb_cam` in the con
 | --- | --- | --- |
 | [Sprint 0](docs/sprints/sprint_0.md) ✔ | 6–16 Oct 2026 | Onboarding, dev container, wiring plan, INAV flashing, setpoint publisher + watchdog |
 | [Sprint 1](docs/sprints/sprint_1.md) ✔ | 19 Oct – 1 Nov 2026 | INAV telemetry over Wi-Fi, sim stack + teleop, FPV video to ROS, CI |
-| [Sprint 2](docs/sprints/sprint_2.md) ✔ | 2–15 Nov 2026 | Daily meetings started |
-| [Sprint 3](docs/sprints/sprint_3.md) | | |
-| [Sprint 4](docs/sprints/sprint_4.md) | | |
+| [Sprint 2](docs/sprints/sprint_2.md) ✔ | 2–15 Nov 2026 | Sim flow, rangefinder and estimator; real drone's state into ROS; test logs |
+| [Sprint 3](docs/sprints/sprint_3.md) ✔ | 16–29 Nov 2026 | ROS sticks to INAV on the bench; one-Makefile repo; dashboards; first vision |
+| [Sprint 4](docs/sprints/sprint_4.md) ✔ | 30 Nov – 13 Dec 2026 | Thrust ramp, MTF-02P bench, `make drone`; sim Wi-Fi delay, walls, Brook frame; person following |
 
 ### Done
 

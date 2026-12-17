@@ -54,6 +54,55 @@ Every node in detail: [ROS 2 stack](../../project/ros2/README.md).
 - A rangefinder for the real drone: the MicoAir MTF-02P was chosen.
 - Perception on `/image_raw`.
 
+## 5. Issues
+
+Issues tagged with this sprint (`gh issue list --search "sprint: Sprint 1"`):
+
+**Whole team (ALL)**
+
+- #120 ALL-2 · Shared measurement sheet
+- #121 ALL-2.1 Template
+- #110 ALL-5 · Get Sprint 1 onto main
+- #113 ALL-5.3 Docs patch
+- #116 ALL-6 · Rangefinder: fit the MTF-02P
+- #117 ALL-6.1 Candidates
+- #162 ALL-7 · Document the tests we run
+- #165 ALL-7.3 Backfill
+- #166 ALL-8 · Improve how documentation is made
+
+**ROS 2 (ROS)**
+
+- #102 ROS · Sim stack fixes: Gazebo model cache and arm-switch debounce
+- #101 ROS · Sim teleop: keyboard and RadioMaster Pocket
+- #103 ROS · State back through fc_bridge (odom, attitude, rangefinder)
+- #104 ROS · fc_bridge services and drone_interfaces package
+- #105 ROS · mission node v1: takeoff, hold, circle, yaw and land
+- #135 ROS-6 · Fill the inav backend: real telemetry into ROS
+- #136 ROS-6.1 Socket client
+- #155 ROS-8.3 Tune
+- #157 ROS-9 · Our drone and our room in Gazebo
+
+**Flight controller and MSP (INAV)**
+
+- #107 INAV · Battery voltage and accelerometer calibration
+- #123 INAV-4 · Publish the MSP inventory
+- #124 INAV-4.1 Candidate list
+- #127 INAV-6 · Find the setpoint path into INAV
+- #128 INAV-6.1 Research
+- #175 INAV-7 · MSP tool: send, receive, record and replay
+- #181 INAV-8.2 Limits
+- #182 INAV-8.3 Pre-flight
+
+**ESP12 link (STK)**
+
+- #170 STK-7 · Harden the ESP12 bridge
+
+**Hardware (HW)**
+
+- #106 HW · Replace the Crossfire receiver with ExpressLRS
+- #7 HW-1 · Validate the Sprint 0 wiring
+- #143 HW-8 · Repair the damaged motor lead
+
 # Tags
 
 #sprints

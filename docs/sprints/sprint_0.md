@@ -86,6 +86,33 @@ The intended behavior is to detect command loss and trigger a predefined safe re
 
 Sprint 0 established the initial hardware plan, shared software environment, command-monitoring concept, and system architecture. These provide the baseline for moving into implementation, integration, and validation in the following sprints. The open items above carried over into [Sprint 1](sprint_1.md); the hardware details are in the [hardware overview](../../project/hardware/README.md).
 
+## 8. Issues
+
+Issues tagged with this sprint (`gh issue list --search "sprint: Sprint 0"`):
+
+**Whole team (ALL)**
+
+- #113 ALL-5.3 Docs patch
+
+**ROS 2 (ROS)**
+
+- #102 ROS · Sim stack fixes: Gazebo model cache and arm-switch debounce
+- #103 ROS · State back through fc_bridge (odom, attitude, rangefinder)
+- #68 ROS-2 · Turn the watchdog into a real safe response
+- #55 ROS-3 · Agree one set of rates and timeouts
+- #58 ROS-3.3 Fix the Sprint 0 note
+
+**Flight controller and MSP (INAV)**
+
+- #107 INAV · Battery voltage and accelerometer calibration
+- #65 INAV-3 · Open the MSP port on UART1
+
+**Hardware (HW)**
+
+- #106 HW · Replace the Crossfire receiver with ExpressLRS
+- #7 HW-1 · Validate the Sprint 0 wiring
+- #21 HW-2 · Confirm power choices against datasheets
+
 # Tags
 
 #sprints
