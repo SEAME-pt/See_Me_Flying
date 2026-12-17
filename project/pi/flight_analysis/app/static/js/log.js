@@ -61,6 +61,14 @@ function head() {
     if (c && c.id) document.getElementById('meta').innerHTML +=
       ` · <a href="/config?id=${c.id}" title="The last diff all uploaded before this flight">config from ${esc(new Date(c.taken_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</a>`;
   }).catch(() => {});
+  // The live dashboard's replay of this flight, from the ROS bag (flight_replay, port 8081).
+  fetch(`http://${location.hostname}:8081/api/replay?log=${REC.id}`).then(r => r.ok ? r.json() : null).then(r => {
+    if (!r) return;
+    const b = document.getElementById('replay');
+    b.href = r.url;
+    b.title = `ROS bag ${r.bag}, armed at ${new Date(r.armed_at).toLocaleTimeString('en-GB')}`;
+    b.style.display = '';
+  }).catch(() => {});
   api('/api/bags?log=' + REC.id).then(bs => {
     if (bs.length) document.getElementById('meta').innerHTML += ' · ' + bs.map(b =>
       `<a href="/bag/${b.id}" title="ROS bag recorded during this flight">ROS bag ${esc(new Date(b.start_time).toLocaleTimeString('en-GB'))}</a>`).join(', ');

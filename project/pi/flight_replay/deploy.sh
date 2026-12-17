@@ -35,12 +35,16 @@ tar czf - -C "$BUILD" www replay.py matcher.py start.sh | ssh "$PI" 'tar xzf - -
 
 echo "==> Restarting"
 # The pattern starts at the python path, so it can't match this ssh command itself.
-ssh "$PI" 'for p in $(pgrep -u "$USER" -f "^$HOME/blackbox-dashboard/venv/bin/python replay.py"); do kill $p; done
-    sleep 1; ~/lichtblick-replay/start.sh
+ssh "$PI" 'old=$(pgrep -u "$USER" -f "^$HOME/blackbox-dashboard/venv/bin/python replay.py")
+    [ -n "$old" ] && kill $old
+    for _ in $(seq 20); do [ -n "$old" ] && kill -0 $old 2>/dev/null || break; sleep 0.5; done
+    ~/lichtblick-replay/start.sh
     (crontab -l 2>/dev/null | grep -v lichtblick-replay
      echo "@reboot $HOME/lichtblick-replay/start.sh"
      echo "*/5 * * * * $HOME/lichtblick-replay/start.sh") | crontab -'
 sleep 3
 HOST="${PI#*@}"
-curl -sf -o /dev/null "http://$HOST:8081/replays" && echo "Up: http://$HOST:8081/replays" \
+# Answers 404 for a log with no replay: any HTTP answer means it's up.
+code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HOST:8081/api/replay?log=-")
+[ "$code" != 000 ] && echo "Up: the Replay button on http://$HOST:8080 log pages works" \
     || echo "Not answering yet: see ~/lichtblick-replay/replay.log on the Pi"

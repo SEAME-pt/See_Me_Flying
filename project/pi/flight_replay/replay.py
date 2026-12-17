@@ -1,13 +1,13 @@
-"""Replays of make drone's bags in Lichtblick, each flight matched to its Blackbox log.
+"""Replays of make drone's bags in Lichtblick, for the Blackbox dashboard's log pages.
 
 Runs beside the Blackbox dashboard on the Pi and only reads it: the bags and
 Blackbox CSVs it stores, and its database (read-only). Nothing here writes to
 the dashboard, so its updates can't break this and this can't break it.
 
-  /replays          every bag, cut into its armed flights, each with its Blackbox
-                    log and a Replay link that opens Lichtblick at that flight
-  /                 Lichtblick (the same layout as the live dashboard)
-  /bag/<id>/<name>  a bag file, with HTTP ranges (Lichtblick reads parts of it)
+  /api/replay?log=<id>  the replay of one Blackbox log's flight: {url, bag, armed_at},
+                        or 404. The log page's Replay button asks this.
+  /?ds=...              Lichtblick (the same layout as the live dashboard)
+  /bag/<id>/<name>      a bag file, with HTTP ranges (Lichtblick reads parts of it)
 
 Matching (matcher.py, the dashboard's Dec 15 code) runs in the background for
 new bags, and again for every bag when a Blackbox log is added, so a log
@@ -15,7 +15,6 @@ uploaded after its bag still gets matched. Results: flights.json.
 
     ~/blackbox-dashboard/venv/bin/python replay.py      (port 8081, PORT= to change)
 """
-import html
 import json
 import os
 import re
@@ -46,7 +45,8 @@ status = {'busy': '', 'error': ''}
 
 
 def query(sql):
-    with sqlite3.connect(f'file:{DB}?mode=ro', uri=True) as c:
+    # timeout: wait while the dashboard writes (a big upload), rather than fail
+    with sqlite3.connect(f'file:{DB}?mode=ro', uri=True, timeout=30) as c:
         c.row_factory = sqlite3.Row
         return [dict(r) for r in c.execute(sql)]
 
@@ -149,67 +149,28 @@ def worker():
         time.sleep(30)
 
 
-# --------------------------------------------------------------------- the pages
-def clock(start, s):
-    return (start + timedelta(seconds=s)) if start else None
-
-
+# --------------------------------------------------------------------- replays
 def replay_link(origin, bag, at):
     """Lichtblick on this bag, at `at` (local time). It needs the URL to end in .mcap."""
     url = f'{origin}/bag/{bag["id"]}/{quote(bag["filename"])}'
-    link = f'/?ds=remote-file&ds.url={quote(url, safe="")}'
+    link = f'{origin}/?ds=remote-file&ds.url={quote(url, safe="")}'
     if at:
         link += '&time=' + quote(at.astimezone().isoformat(timespec='milliseconds'), safe='')
     return link
 
 
-def replays_page(host):
-    origin = f'http://{host}'
-    dashboard = f'http://{host.split(":")[0]}:{DASHBOARD_PORT}'
-    names = {l['id']: l['filename'] for l in logs()}
-    rows = []
+def find_replay(log_id, origin):
+    """The flight matched to this Blackbox log: the newest bag that has it."""
     for bag in bags():
-        start = datetime.fromisoformat(bag['start_time']) if bag['start_time'] else None
         res = results.get(bag['id'])
-        head = (f'<h2>{html.escape(bag["filename"])}</h2><p class="m">'
-                f'{start:%Y-%m-%d %H:%M:%S} &middot; {bag["duration_s"] or 0:.0f} s &middot; '
-                f'<a href="{replay_link(origin, bag, None)}">replay whole bag</a></p>') if start else ''
-        if res is None:
-            rows.append(head + '<p class="m">matching flights...</p>')
-            continue
-        if not res['segs']:
-            rows.append(head + '<p class="m">no flights (never armed)</p>')
-            continue
-        by_seg = {m['seg']: m for m in res['matches']}
-        trs = []
-        for i, s in enumerate(res['segs']):
-            m = by_seg.get(i)
-            if m:
-                how = f'{m["arms"]} arm{"s" if m["arms"] > 1 else ""} lined up'
-                if m.get('score') is not None:
-                    how += f', motors {m["score"]:.2f}'
-                log = (f'<a href="{dashboard}/log/{m["log_id"]}">'
-                       f'{html.escape(names.get(m["log_id"], m["log_id"]))}</a>'
-                       f'<span class="m"> ({how})</span>')
-            else:
-                log = '<span class="m">no Blackbox log matched</span>'
-            at = clock(start, s['start_s'] - LEAD_S)
-            trs.append(f'<tr><td>{i + 1}</td><td>{clock(start, s["start_s"]):%H:%M:%S}</td>'
-                       f'<td>{s["end_s"] - s["start_s"]:.1f} s</td><td>{log}</td>'
-                       f'<td><a class="b" href="{replay_link(origin, bag, at)}">Replay</a></td></tr>')
-        rows.append(head + '<table><tr><th>Flight</th><th>Armed at</th><th>Length</th>'
-                           '<th>Blackbox log</th><th></th></tr>' + ''.join(trs) + '</table>')
-    note = f'<p class="m">Matching {html.escape(status["busy"])}...</p>' if status['busy'] else ''
-    return f'''<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Flight replays</title>
-<style>body{{font:15px system-ui,sans-serif;margin:16px;max-width:1000px;background:#fff;color:#111}}
-h2{{font-size:17px;margin:28px 0 2px}}.m{{color:#666;font-size:13px}}table{{border-collapse:collapse;width:100%}}
-td,th{{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}}a.b{{background:#1565c0;color:#fff;
-padding:4px 12px;border-radius:4px;text-decoration:none}}
-@media (prefers-color-scheme:dark){{body{{background:#121212;color:#eee}}td,th{{border-color:#333}}}}</style>
-</head><body><h1>Flight replays</h1><p class="m">Each <code>make drone</code> bag, cut into its flights
-(armed stretches), each matched to its Blackbox log. Blackbox logs:
-<a href="{dashboard}/logs">{dashboard}</a></p>{note}{"".join(rows)}</body></html>'''
+        hit = next((m for m in (res or {}).get('matches', []) if m['log_id'] == log_id), None)
+        if hit and bag['start_time']:
+            seg = res['segs'][hit['seg']]
+            armed = datetime.fromisoformat(bag['start_time']) + timedelta(seconds=seg['start_s'])
+            return {'url': replay_link(origin, bag, armed - timedelta(seconds=LEAD_S)),
+                    'bag': bag['filename'], 'armed_at': armed.isoformat(timespec='seconds'),
+                    'arms': hit['arms'], 'score': hit.get('score')}
+    return None
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -217,20 +178,25 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=str(WWW), **k)
 
     def end_headers(self):
-        if self.path.split('?')[0] in ('/', '/index.html', '/replays'):
+        if self.path.split('?')[0] in ('/', '/index.html'):
             self.send_header('Cache-Control', 'no-cache')   # a new layout reaches the browser
         super().end_headers()
 
     def do_GET(self):
         u = urlparse(self.path)
+        host = self.headers.get('Host', f'localhost:{PORT}')
         if u.path == '/' and not u.query:
+            # Nothing to browse here: replays start from a log page of the dashboard.
             self.send_response(302)
-            self.send_header('Location', '/replays')
+            self.send_header('Location', f'http://{host.split(":")[0]}:{DASHBOARD_PORT}/logs')
             self.end_headers()
-        elif u.path in ('/replays', '/replays/'):
-            body = replays_page(self.headers.get('Host', f'localhost:{PORT}')).encode()
-            self.send_response(200)
-            self.send_header('Content-Type', 'text/html; charset=utf-8')
+        elif u.path == '/api/replay':
+            log_id = parse_qs(u.query).get('log', [''])[0]
+            found = find_replay(log_id, f'http://{host}')
+            body = json.dumps(found or {'error': 'no bag flight matched to this log'}).encode()
+            self.send_response(200 if found else 404)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')   # asked from the dashboard's port
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -281,5 +247,5 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     threading.Thread(target=worker, daemon=True).start()
-    print(f'Replays on http://0.0.0.0:{PORT}/replays, reading {DB}', flush=True)
+    print(f'Replays on port {PORT} (/api/replay?log=<id>), reading {DB}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', PORT), Handler).serve_forever()

@@ -5,7 +5,7 @@ The team's Pi (`seemeflying@10.20.87.11`, on the lab network) hosts two web serv
 | Folder | What | Where | Started by |
 | --- | --- | --- | --- |
 | [`flight_analysis/`](flight_analysis/) | The Blackbox dashboard (by mloureir): upload Blackbox logs and ROS bags, plots, flight health, INAV configs | http://10.20.87.11:8080 | systemd (`blackbox-dashboard.service`) |
-| [`flight_replay/`](flight_replay/) | Bags cut into flights, each matched to its Blackbox log, replayed in Lichtblick | http://10.20.87.11:8081/replays | the `seemeflying` crontab |
+| [`flight_replay/`](flight_replay/) | The **Replay flight** button on a log page: bags cut into flights, each matched to its Blackbox log, replayed in Lichtblick | port 8081 (no page of its own) | the `seemeflying` crontab |
 
 `make drone` records a bag of every session and uploads it to the dashboard (`project/scripts/upload_bags.sh`); the replay service picks it up from there.
 
