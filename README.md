@@ -3,7 +3,7 @@ title: Project Overview
 ---
 # See Me Flying — Autonomous Indoor Drone
 
-SEA:ME 2.0 drone track · Team 4 · last updated Nov 19, 2026
+SEA:ME 2.0 drone track · Team 4 · last updated Dec 16, 2026
 
 An indoor autonomous drone built on a Pilotix Brook 2.5" running **INAV 9.1.0**, commanded from a **ROS 2 Jazzy** ground stack over Wi-Fi (MSP through an ESP8266 running esp-link). The drone flies in a room of at most 10 × 10 m, without GPS.
 
@@ -59,8 +59,10 @@ make sim-keyboard   # builds the ROS code (make ws), then flies in Gazebo with t
 | FC ↔ ground link | ESP-12E/F (ESP8266) running esp-link 3.2.47, Wi-Fi AP `seemeflying`, TCP `192.168.4.1:23`, UART1 at 115200 baud |
 | Radio | RadioMaster Pocket, ExpressLRS 4.1.0 (BETAFPV Nano RX), 2.4 GHz |
 | Video | Caddx Ratel 2 analog → 5.8 GHz VTX → USB UVC receiver → ROS `/image_raw` |
-| Ground station | Lenovo ThinkPad P16 Gen 2 (Intel Core i9-13980HX, 32 GB RAM, NVIDIA GPU), the official one for the end of the project; the Raspberry Pi 5 and other laptops were used during development ([details](docs/Groundstation.md)) |
+| Ground station | Raspberry Pi 5 (16 GB, AI HAT+) and team laptops ([details](docs/Groundstation.md)) |
 | Monitoring | Grafana on http://localhost:3000, metrics exporter on port 9105 |
+| Live dashboard | Lichtblick (Foxglove) on http://localhost:8080, Foxglove WebSocket on port 8765 |
+| Own ROS domains | `make sim-dashboard` uses 60, `make drone` uses 61 (localhost only) |
 
 ### ROS_DOMAIN_ID = 6
 
@@ -77,6 +79,8 @@ echo $ROS_DOMAIN_ID   # must print 6
 On the Raspberry Pi or any machine running ROS outside Docker, add `export ROS_DOMAIN_ID=6` to `~/.bashrc`.
 
 > The tests deliberately use their own domains, localhost only (`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`): 199 for the `drone_fc_bridge` tests, 198 for `drone_bringup`'s stack test and 196 for the Gazebo flight test. Test runs never leak onto the team domain, and a running sim never disturbs a test.
+>
+> Two make targets do the same for normal runs: `make sim-dashboard` runs on domain **60** (with its own Gazebo partition) and `make drone` on domain **61**, both localhost only, so a teammate's stack on domain 6 can't mix in. To reach them from a `make shell`, first run the `export` line the target prints.
 
 ---
 
@@ -175,34 +179,39 @@ See_Me_Flying/
 ├── README.md                    ← this file
 ├── Makefile                     every command (make help)
 ├── compose.yaml                 dev container (seame-dev) + monitoring profile
-├── monitoring/                  Prometheus config + Grafana "Drone health" dashboard
+├── monitoring/                  Prometheus config, Grafana "Drone health" dashboard, lichtblick/default-layout.json
 ├── docs/                        guides, test reports, sources (see the documentation map)
-├── sprints/                     sprint plans and reviews
+│   └── sprints/                 sprint plans and reviews
 ├── .github/                     CI (ci.yml, nightly.yml), issue template
 └── project/
     ├── Dockerfile               ROS 2 Jazzy image (Gazebo, camera, CV packages, onnxruntime)
     ├── ros2/                    the colcon workspace (mounted as ~/ros2_ws in the container)
     │   ├── README.md            every node, topic, parameter, test and known issue
     │   └── src/
-    │       ├── drone_bringup/   sim.launch.py, config/sim.yaml, worlds/, models/, airframes/brook/, stack tests
+    │       ├── drone_bringup/   sim.launch.py, config/sim.yaml, worlds/, models/room/, stack tests
+    │       ├── drone_dashboard/ fc_bridge topics as ready-to-show values for Lichtblick; listens only
     │       ├── drone_fc_bridge/ fc_bridge (the only node that commands the drone) + watchdog
     │       ├── drone_interfaces/ FcStatus, OpticalFlow, RcChannels, MotorOutputs; Takeoff, Goto, Land
     │       ├── drone_mission/   mission (action servers) + demo_flight
+    │       ├── drone_perception/ perception on the camera feed
     │       ├── drone_safety/    safety_manager (picks the command source)
-    │       ├── drone_sim/       flow_model, estimator, flow_check, odom_check, inav_model, inav_response
+    │       ├── drone_sim/       flow_model, estimator, fc_telemetry, link model, depth_view, path_viz, flow_check, odom_check
     │       ├── drone_teleop/    radio_teleop (RadioMaster in the sim)
     │       └── drone_monitoring/ metrics_exporter
     ├── scripts/                 what the Makefile runs (sim, tests, bench, motor music, logbook)
-    │   └── ros2_tools/          arm_bounce.py, odom_yaw.py, bag_track.py
-    ├── telemetry/               MSP tools for the ground computer, ESP12 setup guide
+    │   └── ros2_tools/          arm_bounce.py, odom_yaw.py
+    ├── telemetry/               MSP tools for the ground computer (msp_bench.py, mtf_still.py), ESP12 setup guide
     │   ├── inav/                INAV firmware notes, MSP captures and rate runs
-    │   ├── msp_dashboard/       C++ terminal dashboard + msp_gateway
+    │   ├── msp_dashboard/       C++ terminal dashboard + msp_gateway; tools/fake_fc.py (plays INAV)
     │   └── tests/               MSP framing and decoder tests (pytest)
+    ├── vision/                  C++ faces and people: detection, recognition, following (own Makefile)
+    ├── models/                  3D model of the room (Room.fbx)
     ├── hardware/                3D-print files, FC backups and target, ESC settings, ELRS build, wiring
     └── logs/                    every test run and measurement, one dated folder each
         ├── tests/               make test
         ├── sim_flight/          make sim-test
-        └── measurements/        inav_link, inav_rc_override, motor_music, wifi_rtt
+        ├── sim_sensors/         make sim-test-sensors
+        └── measurements/        inav_link, inav_rc_override, motor_music, wifi_rtt, flights (bags), ...
 ```
 
 ---
@@ -214,16 +223,16 @@ See_Me_Flying/
 | Area | Document |
 | --- | --- |
 | ROS 2 | [ROS 2 stack: nodes, topics, parameters, tests, known issues](project/ros2/README.md) |
-| Simulator | [Simulated sensors (flow, rangefinder, estimator)](docs/SIM_Sensors.md) · [Sim airframes and INAV (the Brook, INAV in the loop)](docs/SIM_Airframes_INAV.md) |
+| Simulator | [Sim stack nodes](docs/Drone-SIM-Stack.md) · [Simulated sensors (flow, rangefinder, estimator)](docs/SIM_Sensors.md) |
 | Tests | [CI tests: what exists and what to add](docs/CI_Tests.md) · [Logs: test runs and measurements](project/logs/README.md) |
 | Tests | [Wi-Fi latency](docs/Telemetry_test.md) · [ELRS and ESP interference](docs/ELRS_ESP_Interferance.md) · [Li-Po battery readings](docs/Li-Po_Battery_Tests.md) |
 | Hardware | [Hardware overview](project/hardware/README.md) · [Ground station](docs/Groundstation.md) |
 | Firmware | [INAV firmware choices](project/telemetry/inav/README.md) · [ExpressLRS flashing, bind and arming](docs/ELRS_Guide.md) |
 | Guides | [ESP12 setup and telemetry](project/telemetry/README.md) · [FPV video into ROS](docs/FPV_Video_Receiver_Setup_UVC_Receiver_to_ROS.md) · [Camera on a PC](docs/Video_Transmission.md) |
-| Vision | [Computer vision on the Ratel 2 feed](docs/Computer_Vision_Ratel2.md) · [Battery on or off for camera work](docs/Battery_On_Off_Camera_Work.md) |
+| Vision | [Computer vision on the Ratel 2 feed](docs/Computer_Vision_Ratel2.md) · [YOLO11n vs YOLOv8n](docs/YOLO_Model_Comparison.md) · [Faces and people in C++](project/vision/README.md) |
 | Tools | [MSP dashboard and gateway](project/telemetry/msp_dashboard/README.md) · [Wanhao Duplicator 12/230](docs/Wanhao_Duplicator_12-230.md) |
 | Sprints | [Sprints overview](docs/sprints/README.md) |
-| Resources | [What changed when copy-nando became main](docs/CHANGES.md) · [Sources](docs/Sources.md) |
+| Resources | [Sources](docs/Sources.md) |
 
 ### Using obsidian
 
@@ -242,11 +251,14 @@ Run everything from the repo root. `make` (or `make help`) lists all commands. N
 | `make up` / `make build` | Write `.env` and start the container / rebuild the image |
 | `make ws` | Build the ROS code (`colcon build`) |
 | `make sim-keyboard`, `make sim-joy` | Build, then Gazebo with the keyboard or the RadioMaster; both ask for the camera |
-| `make sim-person` | Like `sim-keyboard`, plus a person walking in the room on a second keyboard |
-| `make test`, `make sim-test` | All tests like CI / the headless Gazebo flight test; results in `project/logs/` |
+| `make sim-gazebo`, `make sim-wall`, `make sim-paths` | Gazebo in this terminal / fly forward until blocked / demo flight with path lines |
+| `make test`, `make sim-test`, `make sim-test-sensors` | All tests like CI / the headless Gazebo flight test / the headless sensor test; results in `project/logs/` |
 | `make monitor` | Grafana dashboard on http://localhost:3000 |
+| `make dashboard`, `make sim-dashboard` | Lichtblick (Foxglove) on http://localhost:8080 / Gazebo with that dashboard |
 | `make drone` | Real drone: fc_bridge, FPV video, Grafana, Lichtblick and a bag of the session |
-| `make bench`, `make wifi-rtt`, `make capture`, `make bench-rc`, `make bench-armed`, `make motor-music` | Real drone, props off |
+| `make bench`, `make wifi-rtt`, `make capture`, `make bench-rc`, `make bench-armed`, `make bench-mtf`, `make motor-music` | Real drone, props off |
+| `make thrust-ramp` | Real drone, **props on, tethered**: find the hover throttle |
+| `make purge` | Delete all of this repo's Docker containers, volumes and images, `.env` and the ROS build (asks first) |
 
 ### Start
 
@@ -265,6 +277,21 @@ make sim-joy        # Gazebo + RadioMaster Pocket over USB
 make sim-stop       # stop every sim process left in the container
 ```
 
+More ways to run the sim (all build the workspace first):
+
+```bash
+make sim-gazebo CAMERA=fpv                 # Gazebo in this terminal, no new tabs (CAMERA=free|fpv|follow, ARGS="...")
+make sim-wall ARGS="speed:=0.3"            # fly forward until something gets in the way
+make sim-paths                             # demo flight with the planned, estimated and true path lines
+make sim-dashboard ARGS="radio:=false demo:=true"   # Gazebo + Lichtblick, see Foxglove dashboard below
+```
+
+`sim-gazebo` launches with `source:=none radio:=false`; add launch arguments with `ARGS`. To see the simulated depth image, in a `make shell`:
+
+```bash
+ros2 run drone_sim depth_view --ros-args -p use_sim_time:=true
+```
+
 Both build the workspace first, fly in `room_world.sdf`, and ask for the camera before starting:
 
 ```
@@ -274,8 +301,6 @@ Both build the workspace first, fly in `room_world.sdf`, and ask for the camera 
 ```
 
 The keyboard publishes on `/cmd/manual`. To fly the scripted square instead, launch by hand with `ros2 launch drone_bringup sim.launch.py radio:=false demo:=true` (every launch argument is in the [ROS 2 stack](project/ros2/README.md#launch-files)).
-
-To fly our drone instead of the X3, add `drone:=brook`: it flies through a model of its INAV, like the real one ([Sim airframes and INAV](docs/SIM_Airframes_INAV.md)). With the path lines: `make sim-paths ARGS="drone:=brook"`, or `ARGS="drone:=brook inav:=today"` for the drone's INAV as it is set up now.
 
 #### Flying with the RadioMaster (`sim-joy`)
 
@@ -297,12 +322,29 @@ make monitor-stop   # stop it (its data is kept)
 
 The dashboard opens without logging in; log in as `admin`/`admin` to edit it. It shows data while a sim or the drone stack runs.
 
+### Foxglove dashboard (Lichtblick)
+
+Live video, armed and link state, the radio switches, battery and a 3D drone with a bar per motor. Read-only, no account.
+
+```bash
+make dashboard       # Lichtblick on http://localhost:8080 (the link it prints connects it)
+make sim-dashboard ARGS="radio:=false demo:=true"   # Gazebo with the dashboard: a scripted flight
+                                                    # (own ROS domain 60: teammates' sims cannot mix in)
+```
+
+`make dashboard` recreates the Lichtblick container every time, so a changed layout is picked up. `make down` also stops it.
+
+The stack must run with `foxglove:=true` (the Foxglove WebSocket on port 8765), e.g. `ros2 launch drone_bringup sim.launch.py foxglove:=true` (Gazebo) or `... backend:=inav foxglove:=true` (drone); `make sim-dashboard` and `make drone` already do this. Both show the same panels: in the sim, `fc_telemetry` makes up what INAV would send (motors from the rotors, a modelled battery, the radio's channels). Video is `/dashboard/fpv/compressed` in both: Gazebo's FPV camera, or the receiver once `perception.launch.py` runs. From a phone, use the laptop's IP instead of `localhost`, on a private network only: there is no login.
+
 ### Tests
 
 ```bash
-make test       # every ROS and telemetry test, like CI (~2 min): project/logs/tests/
-make sim-test   # full headless Gazebo flight, like the nightly job (~2 min): project/logs/sim_flight/
+make test               # every ROS and telemetry test, like CI (~2 min): project/logs/tests/
+make sim-test           # full headless Gazebo flight, like the nightly job (~2 min): project/logs/sim_flight/
+make sim-test-sensors   # headless Gazebo sensor test: project/logs/sim_sensors/
 ```
+
+Both Gazebo tests fly with the Wi-Fi link model by default; add `LINK=false` to fly without it (e.g. `make sim-test LINK=false`).
 
 Commit the run folder and `history.csv` with the code it tested. How to read the results: [Logs](project/logs/README.md).
 
@@ -320,14 +362,23 @@ make drone ARGS="rc_override:=true"      # ROS setpoints reach INAV while SA is 
 ```bash
 make bench NOTE="bench, AP mode"         # full check: sensors, noise, link under load
 make wifi-rtt NOTE="bench, AP mode"      # Wi-Fi round trip to the FC only
-make capture STATE=flat_still            # record MSP replies for the tests
+make capture STATE=flat_still            # record MSP replies for the tests (or tilted, radio_off, flow_moving)
 make bench-rc                            # ROS sticks through MSP RC OVERRIDE, unarmed
 make bench-armed                         # armed, ROS drives the motors
+make bench-mtf HEIGHT=100 SURFACE=carpet # MTF-02P at rest: HEIGHT in cm (sensor to surface) [SECONDS=60] [NOTE=...]
+make bench-mtf-summary                   # every kept MTF-02P rest run, grouped by surface and height
 make motor-music MODE=calibrate          # the motors play a song
 make motor-music MODE=play SONG=path/song.rtttl
 ```
 
-`bench`, `wifi-rtt` and `capture` all run `msp_bench.py` and talk to esp-link (192.168.4.1, port 23) by default; on the Raspberry Pi, pass `ARGS="--serial /dev/ttyUSB0"` ([telemetry README](project/telemetry/README.md#msp_benchpy)). The bench targets take `INSTALL=<path>` to run another build. Results go to `project/logs/measurements/`.
+**Props on, tethered**, NAV ALTHOLD taken off the SA switch first (Modes tab):
+
+```bash
+make thrust-ramp                         # raw throttle up in steps until it lifts off: the hover throttle
+make thrust-ramp ARGS="--start 1150 --max 1450"
+```
+
+`bench` and `wifi-rtt` refuse to start without `NOTE` (the conditions: where, ESP mode, radio on or off), and `capture` without `STATE`. `bench`, `wifi-rtt` and `capture` all run `msp_bench.py` and talk to esp-link (192.168.4.1, port 23) by default; on the Raspberry Pi, pass `ARGS="--serial /dev/ttyUSB0"` ([telemetry README](project/telemetry/README.md#msp_benchpy)). `bench-rc` and `bench-armed` take `INSTALL=<path>` to run another build in the container. Results go to `project/logs/measurements/`.
 
 ### Other commands
 
@@ -336,9 +387,12 @@ make shell           # terminal inside the container
 make logs            # follow the container's output
 make down            # stop the container (and monitoring)
 make build           # rebuild the image after changing project/Dockerfile
-make ws-clean        # delete build/, install/ and log/, then run make ws
-make clean-volumes   # also delete the Gazebo model cache and monitoring data
+make ws-clean        # delete build/, install/ and log/ (run make ws afterwards)
+make clean-volumes   # stop everything and delete the volumes (Gazebo model cache, Prometheus and Grafana data)
+make purge           # DELETE this repo's Docker containers, volumes and images, .env and the ROS build (asks first)
 ```
+
+`make down` stops the container together with monitoring and the Lichtblick dashboard.
 
 ### Troubleshooting
 
@@ -351,6 +405,21 @@ make clean-volumes   # also delete the Gazebo model cache and monitoring data
 | Joystick not found (`ls /dev/input/js*` shows nothing) | Try another USB cable or port. `journalctl -kf \| grep -i usb` must not show `error -71`. |
 | Drone ignores the RadioMaster | It isn't armed. Centre the throttle, then flip SA off and on. |
 | Grafana shows NO DATA | Start a sim first. |
+| Gazebo dies with "Authorization required" and "OpenGL 3.3 is not supported" | The container may not draw on your screen. Run `xhost +local:docker` on the host (the `make sim-*` targets do this for you). |
+| Lichtblick shows an old layout | Layouts tab, delete the saved one, reload. Or import `monitoring/lichtblick/default-layout.json`. |
+| `rqt_graph` or `ros2 topic list` shows nothing during `make sim-dashboard` | That sim runs on domain 60. In the terminal first: `export ROS_DOMAIN_ID=60 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`. |
+| Lichtblick says 2 FC_BRIDGES | Another stack (a teammate's sim) is on your `ROS_DOMAIN_ID` on the same network, and the two mix their topics. Use another domain, e.g. `export ROS_DOMAIN_ID=60` in every terminal. |
+
+#### Checking the real-drone path without the drone
+
+For MSP decoding, arming blockers and INAV's override state, `fake_fc.py` plays INAV, arming every 20 s. In two `make shell` terminals, both with `export ROS_DOMAIN_ID=60`:
+
+```bash
+python3 ~/project/telemetry/msp_dashboard/tools/fake_fc.py --port 5760
+ros2 launch drone_bringup sim.launch.py backend:=inav msp:=127.0.0.1:5760 foxglove:=true
+```
+
+Then `make dashboard` on the host.
 
 ---
 
@@ -371,6 +440,7 @@ Every node, topic, parameter, test and known issue in detail: [ROS 2 stack](proj
 | `radio_teleop` | Python | `drone_teleop` | RadioMaster sticks → `/cmd/radio` (sim only) |
 | `flow_model`, `estimator` | Python | `drone_sim` | Simulated optical flow; `fc/odom` from flow, range and attitude (sim only) |
 | `flow_check`, `odom_check` | Python | `drone_sim` | Run by hand: sensors and estimator vs ground truth |
+| `depth_view` | — | `drone_sim` | Run by hand (`use_sim_time:=true`): the simulated depth image |
 | `metrics_exporter` | Python | `drone_monitoring` | Topics → Prometheus metrics on port 9105; listens only |
 
 ### Contract topic
@@ -406,6 +476,8 @@ Always running, now in `drone_fc_bridge`. It watches `/fc/setpoint_velocity` (wh
 - backend, armed, active source, battery, hold
 - FC link, height
 - topic rates and stale topics
+
+For a live view with video and a 3D drone, see the [Foxglove dashboard (Lichtblick)](#foxglove-dashboard-lichtblick).
 
 Scripts and the logbook use plain `Error:`, `WARNING:` and `STOP:` messages (no emojis).
 
@@ -481,8 +553,11 @@ USB UVC receiver on the ground computer (`/dev/video2`) → `usb_cam` in the con
 
 | Sprint | Period | Focus |
 | --- | --- | --- |
-| [Sprint 0](sprint_0.md) ✔ | 6–16 Oct 2026 | Onboarding, dev container, wiring plan, INAV flashing, setpoint publisher + watchdog |
-| [Sprint 1](sprint_1.md) ✔ | 19 Oct – 1 Nov 2026 | INAV telemetry over Wi-Fi, sim stack + teleop, FPV video to ROS, CI |
+| [Sprint 0](docs/sprints/sprint_0.md) ✔ | 6–16 Oct 2026 | Onboarding, dev container, wiring plan, INAV flashing, setpoint publisher + watchdog |
+| [Sprint 1](docs/sprints/sprint_1.md) ✔ | 19 Oct – 1 Nov 2026 | INAV telemetry over Wi-Fi, sim stack + teleop, FPV video to ROS, CI |
+| [Sprint 2](docs/sprints/sprint_2.md) ✔ | 2–13 Nov 2026 | Real drone's state into ROS over Wi-Fi; link measured; sim sensors and estimator; test logs |
+| [Sprint 3](docs/sprints/sprint_3.md) ✔ | 16–27 Nov 2026 | One-Makefile repo; MTF-02P fitted; motor music through ROS; sim test automation; CV groundwork |
+| [Sprint 4](docs/sprints/sprint_4.md) ✔ | 30 Nov – 11 Dec 2026 | Failsafe, flight recording, thrust ramp; sim from measured values, Brook frame; object recognition and yaw tracking |
 
 ### Done
 
