@@ -1,63 +1,59 @@
 ---
 title: Sprint 3
 ---
-# Sprint 3 — ROS Commands the Real Drone, Repo Restructure & Vision
+# Sprint 3 — Repo Restructure, Sim Automation & Computer Vision
 
-- **Period:** 16 November – 29 November 2026
+- **Period:** 16 November – 27 November 2026
 - **Duration:** 2 weeks
 
 ## 1. Sprint Focus
 
-Close the loop with the real drone: ROS reads it and sends it stick commands through INAV (props off). At the same time, restructure the repo around one Makefile, start computer vision, and give the team live dashboards.
+Restructure the repo and its documentation so everything runs from one place. Fit the MTF-02P. Show ROS driving the real motors end to end. Automate the simulator's tests. Start the groundwork for computer vision.
 
 ## 2. Work Completed
 
-### 2.1 Real drone: ROS reads and commands INAV
+### 2.1 Repo, tooling and documentation
 
-- ROS-6 step D: the `inav` backend runs on the real drone and records a bag (Nov 16). This finished ROS-6 (#135).
-- INAV-6, sticks over MSP (Nov 17):
-  - A: `MSP_SET_RAW_RC` builder and `MSP_RC` decoder.
-  - B: velocity setpoint to stick mapping.
-  - C: `fc_bridge` sends setpoints as sticks over MSP.
-  - D: bench run of ROS sticks through MSP RC OVERRIDE, unarmed.
-  - E: docs for sending sticks to INAV.
-- Armed bench run, props off: ROS drives the motors, and the run settles how the failsafe behaves with the override on (Nov 17). The FC changes are in [`fc_config_2026-11-17`](../../project/logs/measurements/inav_rc_override/fc_config_2026-11-17/README.md).
-- Motor outputs published to ROS. Motor music: the motors play an RTTTL melody through ROS, props off (Nov 17–19).
-- The MTF-02P range limits now apply on the real drone too, as in the sim (Nov 25).
-- `fc_bridge` holds the throttle at idle unless INAV is in NAV ALTHOLD (Nov 29).
-
-### 2.2 Link and sensors
-
-- [ESP and ELRS interference tests](../ELRS_ESP_Interferance.md) (Nov 17–18). A second client on the drone's ESP caused link dropouts.
-- MTF-02P wiring blueprint (Nov 17). The bench script reports the MTF-02P's readings (Nov 24).
-- Old telemetry tests replaced by the unified MSP tests (Nov 23).
-
-### 2.3 Repo, tooling and documentation
-
+- Repo and documentation restructured (#221, #232): everything runs from the root `Makefile`, duplicated files and scripts were removed, and the folders are easier to follow (Nov 16–19).
 - Issue template added (Nov 16).
-- Repo restructured: the whole project runs from the root `Makefile`, the old layout was removed and compose, CI and `.gitignore` point at `project/` (Nov 16–18). The feature branches were merged into the new `main` on Nov 19.
-- Prometheus and Grafana dashboard that reads the FC's data (Nov 18).
-- Read-only Foxglove dashboard (`foxglove_bridge` + Lichtblick): drone view, switches, battery and motors, the same in the sim and on the drone (Nov 27–29).
-- Documentation refactored, Obsidian links redone, and a documentation map added (Nov 19–27).
+- Drone health dashboard with Prometheus and Grafana, tested first on the sim (#249, Nov 18).
+
+### 2.2 Hardware and sensors
+
+- Motor 1 was destroyed when it was switched on while not screwed to the plate. The replacement was installed and tested against the other three (#252, Nov 19).
+- MTF-02P blueprint: the pros, cons and how the team would use it, to justify buying it (#236, Nov 17).
+- MTF-02P soldered and fitted, with its tests adapted and documented (#262, Nov 26).
+- Unified tests: one script checks every sensor value, its health and MSP timing, with readable CLI and CSV output (#259, Nov 26).
+
+### 2.3 ROS drives the real motors
+
+- Motor Music (#248): the motors play a melody, props off, driven only through the ROS stack: `fc/setpoint_velocity` → `fc_bridge` → MSP RC override → INAV → ESCs. Each note is a throttle setpoint (Nov 18–19). This was the demo for INAV-6's bench test.
 
 ### 2.4 Simulator
 
-- FPV camera mode in Gazebo (Nov 16). Room mesh corrected so the tables sit on the floor (Nov 17).
-- Our drone's mesh on the X3 (Nov 23), with spinning propellers (Nov 25).
-- Gazebo sensor tests added to the nightly run (#241, Nov 24). The sensor test crosses a table and flies in the room's carpet lane (Nov 26).
-- `room_world` became the default world (Nov 26).
-- First collision-prevention sim, with a depth model in test mode (Nov 21–24).
-- `path_viz`: planned, estimated and true paths drawn live in RViz and Gazebo (#242, Nov 27).
+- Test scripts, environment and automation (#238, closed Nov 27):
+  - Odometry tests: `odom_check` compares the estimator with ground truth over a 4 m pass and two slow creeps (#239, Nov 20).
+  - Flow quality depends on the floor under the drone, with textured and plain areas compared (#240, Nov 26).
+  - Automated test scenarios: one command starts the sim, flies the scenarios, checks them against documented limits and gives pass or fail for each (#241, Nov 24). It also runs every night.
+  - Stretch goal: planned, estimated and true path lines (#242, Nov 27).
+  - Stretch goal: wind in the sim was dropped (#243).
+- Sim camera views: FPV, follow and free (#237, Nov 17).
+- Obstacle detection in the sim (#226): with the simulated rangefinder and camera, the drone checks whether it can fly forward and warns if not (#227), then stops when it can't (#228). Closed Nov 27.
 
-### 2.5 Computer vision
+### 2.5 Computer vision (#233)
 
-- Packages for computer vision added to the Docker image, and the first tests (Nov 18–25).
-- `drone_perception` package (Nov 26).
-- Face recognition (YuNet + SFace) and the YOLO detector moved into `project/vision` (Nov 25). Details: [Computer vision on the Ratel 2](../Computer_Vision_Ratel2.md) and [faces and people in C++](../../project/vision/README.md).
+- How computer vision could be used on the drone was investigated and documented (#234): [Computer vision on the Ratel 2](../Computer_Vision_Ratel2.md).
+- A C++ analyzer that reads the camera and recognises what is in front of it (#235): face recognition (YuNet + SFace) and YOLO detection in [`project/vision`](../../project/vision/README.md).
 
 ## 3. Sprint Outcome
 
-By the end of the sprint ROS could read the real drone and drive its motors through MSP RC OVERRIDE on the bench, props off. The repo runs from one Makefile and has two live dashboards. Before ROS flies the real drone, it still needed a working altitude hold and a measured hover throttle. That work carried over into [Sprint 4](sprint_4.md).
+The repo runs from one Makefile, and the MTF-02P is fitted and tested. ROS drove the real motors end to end, props off. The simulator's tests run with one command and every night. Computer vision has its groundwork in C++.
+
+Still open:
+- The vision program's latency work (#223) and its ROS integration (#224).
+- The rangefinder blueprint document (#229).
+
+Wind in the sim was dropped as a stretch goal.
 
 # Tags
 
