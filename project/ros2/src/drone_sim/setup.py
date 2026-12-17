@@ -36,6 +36,7 @@ setup(
             'person_walker = drone_sim.person_walker_node:main',
             'inav_response = drone_sim.inav_response:main',
             'inav_model = drone_sim.inav_model_node:main',
+            'blackbox_replay = drone_sim.blackbox_replay:main',
         ],
     },
 )

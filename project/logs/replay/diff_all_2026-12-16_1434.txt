@@ -1,0 +1,279 @@
+# version
+# INAV/ODDITYRCF7AIO 9.1.0 Oct 14 2026 / 15:05:56 (e519b69b)
+# GCC-13.2.1 20231009
+
+# start the command batch
+batch start
+
+# reset configuration to default settings
+defaults noreboot
+
+# resources
+
+# Timer overrides
+
+# Outputs [servo]
+
+# safehome
+
+# Fixed Wing Approach
+
+# features
+feature -AIRMODE
+feature PWM_OUTPUT_ENABLE
+
+# beeper
+
+# blackbox
+blackbox -NAV_ACC
+blackbox NAV_POS
+blackbox NAV_PID
+blackbox MAG
+blackbox ACC
+blackbox ATTI
+blackbox RC_DATA
+blackbox RC_COMMAND
+blackbox MOTORS
+blackbox -GYRO_RAW
+blackbox -PEAKS_R
+blackbox -PEAKS_P
+blackbox -PEAKS_Y
+blackbox SERVOS
+
+# Receiver: Channel map
+
+# Ports
+serial 2 4096 115200 115200 0 115200
+serial 3 1 115200 115200 0 115200
+
+# LEDs
+
+# LED color
+
+# LED mode_color
+
+# Modes [aux]
+aux 0 0 0 1700 2100
+aux 1 51 1 1700 2100
+aux 2 1 0 1700 2100
+aux 3 3 3 1900 2050
+aux 4 3 7 1950 2100
+aux 5 33 3 1900 2050
+aux 6 33 7 1950 2100
+aux 7 27 5 1800 2050
+aux 8 50 2 1700 2100
+
+# Adjustments [adjrange]
+
+# Receiver rxrange
+
+# temp_sensor
+
+# Mission Control Waypoints [wp]
+#wp 0 invalid
+
+# OSD [osd_layout]
+
+# Programming: logic
+logic 0 1 -1 2 1 7 0 1700 0
+logic 1 1 -1 3 1 11 0 1500 0
+logic 2 1 -1 7 4 0 4 1 0
+logic 3 1 -1 7 4 2 2 17 0
+logic 4 1 3 38 0 10 0 2000 0
+logic 5 1 -1 2 1 4 0 1250 0
+logic 6 1 -1 2 2 37 0 35 0
+logic 7 1 -1 1 1 8 0 1508 0
+logic 8 1 -1 7 4 5 4 6 0
+logic 9 1 -1 7 4 8 4 7 0
+logic 10 1 -1 7 4 9 2 17 0
+logic 11 1 -1 12 2 17 0 0 0
+logic 12 1 -1 1 1 8 0 1000 0
+logic 13 1 -1 8 4 11 4 12 0
+logic 14 1 -1 13 4 10 4 19 0
+logic 15 1 14 38 0 12 0 2000 0
+logic 16 1 -1 3 2 37 0 10 0
+logic 17 1 -1 3 1 4 0 1200 0
+logic 18 1 -1 7 4 16 4 17 0
+logic 19 1 -1 8 4 13 4 18 0
+logic 20 1 -1 2 2 37 0 20 1
+logic 21 1 -1 2 2 37 0 0 0
+logic 22 1 -1 3 2 37 0 8 0
+logic 23 1 -1 7 4 21 4 22 0
+logic 24 1 -1 48 4 23 0 150 0
+logic 25 1 -1 7 4 20 4 24 0
+logic 26 1 25 18 0 1 0 1 0
+logic 27 1 -1 1 5 1 0 1 0
+logic 28 1 27 38 0 5 0 1000 0
+logic 29 1 -1 2 1 6 0 1700 0
+logic 30 1 29 18 0 1 0 0 0
+logic 31 0 -1 48 4 6 0 200 0
+
+# Programming: global variables
+
+# Programming: PID controllers
+
+# OSD: custom elements
+
+# master
+set gyro_main_lpf_hz = 90
+set dynamic_gyro_notch_q = 250
+set dynamic_gyro_notch_min_hz = 60
+set dynamic_gyro_notch_mode = 3D
+set setpoint_kalman_q = 200
+set gyro_zero_x = -24
+set gyro_zero_y = 12
+set gyro_zero_z = 9
+set ins_gravity_cmss =  972.426
+set acc_hardware = ICM42605
+set acczero_x = -8
+set acczero_y = 4
+set acczero_z = 14
+set accgain_x = 4094
+set accgain_y = 4100
+set accgain_z = 4100
+set rangefinder_hardware = MSP
+set opflow_hardware = MSP
+set opflow_scale =  4.246
+set align_mag = CW180FLIP
+set mag_hardware = NONE
+set baro_hardware = SPL06
+set msp_override_channels = 1039
+set blackbox_rate_denom = 2
+set motor_pwm_protocol = DSHOT300
+set motor_poles = 12
+set failsafe_recovery_delay = 2
+set failsafe_off_delay = 120
+set failsafe_procedure = DROP
+set failsafe_stick_threshold = 0
+set failsafe_min_distance_procedure = LAND
+set align_board_roll = 1800
+set vbat_scale = 1103
+set prearm_timeout = 3000
+set applied_defaults = 6
+set inav_allow_dead_reckoning = ON
+set inav_max_surface_altitude = 400
+set inav_w_z_surface_v =  10.000
+set inav_w_z_baro_p =  0.350
+set inav_w_z_baro_v =  0.100
+set inav_w_acc_bias =  0.300
+set inav_default_alt_sensor = BARO_ONLY
+set nav_emerg_landing_speed = 100
+set nav_mc_manual_climb_rate = 30
+set osd_video_system = PAL
+set debug_mode = AGL
+set name = PILOTIX-BROOK
+
+# control_profile
+control_profile 1
+
+set mc_p_pitch = 27
+set mc_i_pitch = 73
+set mc_d_pitch = 27
+set mc_cd_pitch = 116
+set mc_p_roll = 24
+set mc_i_roll = 63
+set mc_cd_roll = 100
+set mc_p_yaw = 36
+set mc_i_yaw = 74
+set mc_cd_yaw = 100
+set dterm_lpf_hz = 85
+set pid_iterm_limit_percent = 15
+set d_boost_min =  1.000
+set d_boost_max =  1.000
+set antigravity_accelerator =  5.000
+set smith_predictor_delay =  1.768
+set tpa_rate = 20
+set tpa_breakpoint = 1200
+set rc_expo = 80
+set rc_yaw_expo = 80
+set roll_rate = 70
+set pitch_rate = 70
+set yaw_rate = 60
+set ez_enabled = ON
+set ez_filter_hz = 90
+set ez_axis_ratio = 116
+set ez_response = 60
+set ez_damping = 103
+set ez_stability = 85
+set ez_rate = 134
+set ez_expo = 118
+
+# control_profile
+control_profile 2
+
+set mc_p_pitch = 0
+set mc_i_pitch = 0
+set mc_d_pitch = 0
+set mc_cd_pitch = 0
+set mc_p_roll = 0
+set mc_i_roll = 0
+set mc_d_roll = 0
+set mc_cd_roll = 0
+set mc_p_yaw = 0
+set mc_i_yaw = 0
+set mc_cd_yaw = 0
+set d_boost_min =  1.000
+set d_boost_max =  1.000
+set antigravity_gain =  2.000
+set antigravity_accelerator =  5.000
+set tpa_rate = 20
+set tpa_breakpoint = 1200
+
+# control_profile
+control_profile 3
+
+set d_boost_min =  1.000
+set d_boost_max =  1.000
+set antigravity_gain =  2.000
+set antigravity_accelerator =  5.000
+set tpa_rate = 20
+set tpa_breakpoint = 1200
+
+# mixer_profile
+mixer_profile 1
+
+set motor_direction_inverted = ON
+set model_preview_type = 3
+set motorstop_on_low = OFF
+
+# Mixer: motor mixer
+
+mmix reset
+
+mmix 0  1.000 -1.000  1.000 -1.000
+mmix 1  1.000 -1.000 -1.000  1.000
+mmix 2  1.000  1.000  1.000  1.000
+mmix 3  1.000  1.000 -1.000 -1.000
+
+# Mixer: servo mixer
+
+# mixer_profile
+mixer_profile 2
+
+
+# Mixer: motor mixer
+
+# Mixer: servo mixer
+
+# battery_profile
+battery_profile 1
+
+set bat_cells = 4
+set throttle_scale =  0.750
+set nav_mc_hover_thr = 1325
+
+# battery_profile
+battery_profile 2
+
+
+# battery_profile
+battery_profile 3
+
+
+# restore original profile selection
+control_profile 1
+mixer_profile 1
+battery_profile 1
+
+# save configuration
+save
