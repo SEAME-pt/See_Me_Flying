@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+</head>
+<body>
+<main class="wrap" style="max-width:900px">
+  <h1>Upload Blackbox logs</h1>
+  <p class="sub">Drop the <b>raw Blackbox log</b> copied off the flight controller (<b>.TXT</b> / <b>.BBL</b>, MSC mode). The Pi decodes it and adds every flight inside. Already-decoded <b>.csv</b> files work too, and so do ROS 2 bags (<b>.mcap</b>, from the bag folder) from the gateway. Several at once is fine, and everyone's dashboard updates as soon as they arrive.</p>
+  <div id="decoderWarn" class="banner" style="display:none;background:#fff4e0;border-color:#f3d39a;color:#7a4a00">The decoder isn't installed on the Pi yet, so raw .TXT/.BBL files will be rejected. Run <code>./install.sh</code> again on the Pi, or upload decoded .csv files for now.</div>
+
+  <div class="card">
+    <div class="drop" id="drop">
+      <strong>Drop .TXT / .BBL / .csv or .mcap files here</strong>
+      <span class="muted">or click to choose files</span>
+      <input type="file" id="file" accept=".csv,.txt,.TXT,.bbl,.BBL,.bfl,.BFL,.mcap" multiple hidden>
+    </div>
+    <div id="picked" class="muted" style="margin-top:10px"></div>
+
+    <div class="form">
+      <div><label>Your name</label><input type="text" id="who" placeholder="e.g. Vasco"></div>
+      <div><label>Tags (optional)</label><input type="text" id="tags" placeholder="e.g. althold, failsafe"></div>
+      <div><label>Test date &amp; time (optional: otherwise the date in the file name, or the file's timestamp)</label><input type="datetime-local" id="when" step="1"></div>
+    </div>
+    <label class="muted" style="font-size:12px">Notes for these logs (optional)</label>
+    <textarea id="notes" placeholder="What was tested, settings changed, what happened…"></textarea>
+
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+      <button class="btn primary" id="go" disabled>Upload</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div class="progress" id="prog"><div></div></div>
+    <ul class="results" id="results"></ul>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>From a laptop terminal</h2>
+    <p class="desc">Same upload without the browser, run inside the folder with the CSVs. Files without a date in their name get their file timestamp as the test date.</p>
+    <pre style="background:#f4f6f8;padding:10px;border-radius:8px;overflow:auto"><code id="curl"></code></pre>
+  </div>
+</main>
+<script>
+header('upload');
+let FILES = [];
+const $ = id => document.getElementById(id);
+$('who').value = localStorage.getItem('bbxWho') || '';
+$('curl').textContent = `for f in *.TXT *.csv; do [ -e "$f" ] || continue;  curl -s -F "files=@$f" -F "file_times=[\"$(date -r "$f" +%Y-%m-%dT%H:%M:%S)\"]" -F "uploaded_by=$USER" ${location.origin}/api/upload; echo; done`;
+
+function localIso(ms) { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); }
+function pick(list) {
+  const ok = n => /\.(csv|txt|bbl|bfl|mcap)$/i.test(n);
+  FILES = [...list].filter(f => ok(f.name));
+  const skipped = list.length - FILES.length;
+  const hasDate = n => /\d{4}-\d{2}-\d{2}[_ T]\d{6}/.test(n);
+  $('picked').innerHTML = FILES.length ? `${FILES.length} file(s):<br>` + FILES.map(f => `${esc(f.name)}` +
+    (hasDate(f.name) ? '' : ` <span class="muted">→ date from file: ${esc(localIso(f.lastModified).replace('T', ' '))}</span>`)).join('<br>') : 'No Blackbox files selected.';
+  if (skipped) $('picked').innerHTML += ` <span class="warn">(${skipped} file(s) ignored: only .TXT, .BBL, .csv or .mcap)</span>`;
+  $('go').disabled = !FILES.length;
+}
+$('drop').onclick = () => $('file').click();
+$('file').onchange = e => pick(e.target.files);
+['dragenter', 'dragover'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+$('drop').addEventListener('drop', e => pick(e.dataTransfer.files));
+
+$('go').onclick = () => {
+  localStorage.setItem('bbxWho', $('who').value);
+  const fd = new FormData();
+  FILES.forEach(f => fd.append('files', f));
+  fd.append('uploaded_by', $('who').value); fd.append('notes', $('notes').value); fd.append('tags', $('tags').value);
+  fd.append('flight_time', $('when').value);
+  fd.append('file_times', JSON.stringify(FILES.map(f => localIso(f.lastModified))));
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload');
+  $('prog').style.display = 'block'; $('go').disabled = true; $('status').textContent = 'Uploading…';
+  xhr.upload.onprogress = e => { if (e.lengthComputable) { $('prog').firstElementChild.style.width = (100 * e.loaded / e.total) + '%'; if (e.loaded === e.total) $('status').textContent = 'Decoding and processing on the Pi… (a full flash dump can take a minute)'; } };
+  xhr.onload = () => {
+    $('prog').style.display = 'none'; $('prog').firstElementChild.style.width = 0;
+    let res; try { res = JSON.parse(xhr.responseText); } catch { res = null; }
+    if (!Array.isArray(res)) { $('status').innerHTML = `<span class="bad">Upload failed (${xhr.status})</span>`; $('go').disabled = false; return; }
+    const from = r => r.from_raw ? ` <span class="muted">(from ${esc(r.from_raw)})</span>` : '';
+    const added = res.filter(r => r.status === 'added').length, dups = res.filter(r => r.status === 'duplicate').length;
+    $('status').textContent = `Done: ${added} new file(s) added` + (dups ? `, ${dups} already on the dashboard` : '') + '.';
+    const link = r => r.kind === 'bag' ? `/bag/${r.id}` : `/log/${r.id}`;
+    const linked = r => r.kind === 'bag' ? (r.linked_log ? ` <span class="muted">(ROS bag, linked to ${esc(r.linked_log)})</span>` : ' <span class="muted">(ROS bag, no Blackbox log within 15 min: link it on its page)</span>') : '';
+    $('results').innerHTML = res.map(r => r.status === 'added' ? `<li class="ok">✓ <a href="${link(r)}">${esc(r.filename)}</a> added${from(r)}${linked(r)}</li>`
+      : r.status === 'date_fixed' ? `<li class="ok">✓ <a href="/log/${r.id}">${esc(r.filename)}</a> was already uploaded: date set to ${esc(r.flight_time.replace('T', ' '))}</li>`
+      : r.status === 'duplicate' ? `<li class="warn">• ${esc(r.filename)} was already uploaded — <a href="${link(r)}">open it</a>${from(r)}</li>`
+      : `<li class="bad">✗ ${esc(r.filename)}: ${esc(r.error)}</li>`).join('');
+    FILES = []; $('picked').textContent = ''; $('file').value = '';
+  };
+  xhr.onerror = () => { $('status').innerHTML = '<span class="bad">Network error — is the Pi reachable?</span>'; $('go').disabled = false; };
+  xhr.send(fd);
+};
+api('/api/status').then(s => { if (!s.decoder) $('decoderWarn').style.display = ''; });
+live({ log_added: d => toast(`New log: <a href="/log/${d.id}">${esc(d.filename)}</a>`) });
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9
+pandas>=2.0
+numpy>=1.24
+rosbags>=0.10

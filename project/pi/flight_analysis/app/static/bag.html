@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROS bag · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+<style>
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .topics { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .topics th, .topics td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceff2; }
+  .topics th { font-size: 12px; color: #6b7480; font-weight: 600; }
+  .topics td.mono, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .topics tr.sel { background: #eef4fd; }
+  .topics tr[data-t] { cursor: pointer; }
+  .fields { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 220px; overflow: auto; }
+  .fields label { font-family: ui-monospace, Menlo, monospace; font-size: 12px; border: 1px solid #dde2e8; border-radius: 6px; padding: 3px 8px; cursor: pointer; user-select: none; }
+  .fields label.on { background: #257DE0; color: #fff; border-color: #257DE0; }
+  .fields input { display: none; }
+  .plot { position: relative; height: 260px; margin-top: 10px; }
+  .plotcard h3 { margin: 0; font-size: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid4 label { display: block; font-size: 12px; color: #6b7480; margin-bottom: 4px; }
+  .grid4 select, .grid4 input { width: 100%; box-sizing: border-box; }
+  .offset { display: flex; gap: 6px; align-items: center; }
+  .offset input { width: 110px; }
+  .offset button { padding: 5px 9px; }
+  .hint { font-size: 12px; color: #6b7480; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div>
+      <h1 id="title">Loading…</h1>
+      <div class="muted" id="meta"></div>
+    </div>
+    <div class="row">
+      <a class="btn" id="download">Download .mcap</a>
+      <button class="btn danger" id="del">Delete</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="two" style="margin-top:16px">
+    <div class="card">
+      <h2>Topics</h2>
+      <p class="desc">Click a topic, then pick the fields to plot. Arrays longer than 16 values (images, point clouds, covariance matrices) are not plotted.</p>
+      <table class="topics"><thead><tr><th>Topic</th><th>Type</th><th class="num">Msgs</th><th class="num">Hz</th></tr></thead><tbody id="topics"></tbody></table>
+      <div id="fieldsBox" style="display:none;margin-top:12px">
+        <div class="row" style="justify-content:space-between"><b class="mono" id="fieldsTopic"></b>
+          <span class="row"><button class="btn" id="addPlot">Add plot</button></span></div>
+        <div class="fields" id="fields"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Details</h2>
+      <div class="grid4">
+        <div><label>Uploaded by</label><input type="text" id="who"></div>
+        <div><label>Tags</label><input type="text" id="tags"></div>
+      </div>
+      <label class="muted" style="font-size:12px;display:block;margin-top:10px">Notes</label>
+      <textarea id="notes" placeholder="What was recorded, which test, anything odd…"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="saveMeta">Save</button><span class="muted" id="metaStatus"></span></div>
+    </div>
+  </div>
+
+  <div id="plots"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Compare with a Blackbox log</h2>
+    <p class="desc">Pick a Blackbox column and a bag field that measure the same thing (e.g. <code>rcData[3]</code> and the throttle your gateway sends, or <code>surfaceRaw</code> and the rangefinder). The two charts share the Blackbox time axis. <b>Auto-align</b> finds the time offset by matching the shapes of the two signals; nudge it by hand if needed, then <b>Save link</b> so everyone sees the same alignment.</p>
+    <div class="grid4">
+      <div><label>Blackbox log</label><select id="cLog"></select></div>
+      <div><label>Blackbox column</label><select id="cCol"></select></div>
+      <div><label>Bag topic</label><select id="cTopic"></select></div>
+      <div><label>Bag field</label><select id="cField"></select></div>
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <div class="offset">
+        <span class="muted">Offset (bag − Blackbox)</span>
+        <button class="btn" data-d="-1">−1 s</button><button class="btn" data-d="-0.1">−0.1</button>
+        <input type="number" id="offset" step="0.05" value="0"> <span class="muted">s</span>
+        <button class="btn" data-d="0.1">+0.1</button><button class="btn" data-d="1">+1 s</button>
+      </div>
+      <div class="row">
+        <label class="hint" title="Multiply the bag value before matching, e.g. 100 to turn metres into cm">scale bag × <input type="number" id="scale" value="1" step="any" style="width:70px"></label>
+        <button class="btn" id="auto">Auto-align</button>
+        <button class="btn primary" id="saveLink">Save link</button>
+      </div>
+    </div>
+    <div class="hint" id="alignStatus" style="margin-top:6px"></div>
+    <div class="plot" style="height:220px"><canvas id="cmpA"></canvas></div>
+    <div class="plot" style="height:220px"><canvas id="cmpB"></canvas></div>
+  </div>
+</main>
+<script>
+header('bags');
+const $ = id => document.getElementById(id);
+const ID = location.pathname.split('/').pop();
+let BAG, LOGS = [], TOPIC = null, SEL = new Set(), PLOTS = [], cmpCharts = [];
+const SERIES = {};
+const PALETTE = [C.blue, C.orange, C.aqua, C.violet, C.pink, C.yellow, C.green, C.gray];
+const dur = s => s == null ? '—' : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${s.toFixed(1)} s`;
+
+async function topicSeries(t) {
+  if (!SERIES[t]) SERIES[t] = await api(`/api/bags/${ID}/topic?name=${encodeURIComponent(t)}`);
+  return SERIES[t];
+}
+const pts = (t, v, shift = 0, k = 1) => t.map((x, i) => ({ x: x + shift, y: v[i] == null ? null : v[i] * k }));
+const xyOpts = (xTitle, extra = {}) => ({
+  parsing: false, normalized: true, spanGaps: true, interaction: { mode: 'nearest', axis: 'x', intersect: false },
+  scales: { x: { type: 'linear', title: { display: true, text: xTitle }, ...(extra.x || {}) }, y: { grace: '5%' } },
+  plugins: { tooltip: { callbacks: { title: it => `${it[0].parsed.x.toFixed(2)} s` } }, legend: { display: extra.legend !== false } },
+});
+
+function head() {
+  document.title = `${BAG.filename} · ROS bag`;
+  $('title').textContent = BAG.filename;
+  const d = new Date(BAG.start_time);
+  $('meta').innerHTML = `Recorded ${esc(d.toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }))}` +
+    ` · uploaded ${esc(new Date(BAG.uploaded_at).toLocaleString('en-GB'))}${BAG.uploaded_by ? ' by ' + esc(BAG.uploaded_by) : ''}` +
+    (BAG.log ? ` · linked to <a href="/log/${BAG.log.id}">${esc(BAG.log.filename)}</a> (offset ${BAG.offset_s.toFixed(2)} s)` : ' · <span class="muted">not linked to a Blackbox log</span>');
+  $('kpis').innerHTML = [['Length', dur(BAG.duration_s)], ['Topics', BAG.topic_count], ['Messages', fmt(BAG.messages)],
+    ['Size', `${fmt(BAG.size_bytes / 1048576, 1)} MB`]].map(([k, v]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  $('download').href = `/api/bags/${ID}/download`;
+  $('who').value = BAG.uploaded_by || ''; $('tags').value = BAG.tags || ''; $('notes').value = BAG.notes || '';
+  $('topics').innerHTML = BAG.topics.map(t => `<tr data-t="${esc(t.topic)}"><td class="mono">${esc(t.topic)}</td><td class="mono muted">${esc(t.type)}</td>
+    <td class="num">${fmt(t.count)}</td><td class="num">${t.hz == null ? '—' : fmt(t.hz, 1)}</td></tr>`).join('');
+  $('topics').querySelectorAll('tr').forEach(tr => tr.onclick = () => pickTopic(tr.dataset.t));
+}
+
+function pickTopic(t) {
+  TOPIC = BAG.topics.find(x => x.topic === t); SEL = new Set();
+  $('topics').querySelectorAll('tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.t === t));
+  $('fieldsBox').style.display = '';
+  $('fieldsTopic').textContent = t;
+  $('fields').innerHTML = TOPIC.fields.length ? TOPIC.fields.map(f => `<label><input type="checkbox" value="${esc(f)}">${esc(f)}</label>`).join('')
+    : '<span class="muted">No plottable numeric fields in this message type.</span>';
+  $('fields').querySelectorAll('input').forEach(i => i.onchange = () => {
+    i.parentElement.classList.toggle('on', i.checked); i.checked ? SEL.add(i.value) : SEL.delete(i.value);
+  });
+}
+
+async function addPlot(topic, fields, save = true) {
+  if (!fields.length) { toast('Pick at least one field first.'); return; }
+  const s = await topicSeries(topic);
+  const idx = PLOTS.length;
+  const card = document.createElement('div');
+  card.className = 'card plotcard'; card.style.marginTop = '16px';
+  card.innerHTML = `<div class="row" style="justify-content:space-between"><h3 class="mono">${esc(topic)}</h3>
+    <button class="btn" title="Remove this plot">Remove</button></div><div class="plot"><canvas></canvas></div>`;
+  $('plots').append(card);
+  const ch = new Chart(card.querySelector('canvas'), { type: 'line',
+    data: { datasets: fields.map((f, i) => ({ label: f, data: pts(s.t, s[f]), borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length] })) },
+    options: xyOpts('seconds from bag start', { legend: fields.length > 1 }) });
+  const p = { topic, fields, ch, card }; PLOTS.push(p);
+  card.querySelector('button').onclick = () => { ch.destroy(); card.remove(); PLOTS = PLOTS.filter(x => x !== p); savePlots(); };
+  if (save) savePlots();
+}
+const savePlots = () => localStorage.setItem('bagPlots_' + ID, JSON.stringify(PLOTS.map(p => ({ topic: p.topic, fields: p.fields }))));
+
+// ---- comparison
+function fillSelect(sel, items, value) {
+  sel.innerHTML = items.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+async function setupCompare() {
+  const near = [...LOGS].sort((a, b) => Math.abs(new Date(a.flight_time || a.uploaded_at) - new Date(BAG.start_time)) - Math.abs(new Date(b.flight_time || b.uploaded_at) - new Date(BAG.start_time)));
+  fillSelect($('cLog'), near.map(l => [l.id, `${shortLabel(l)} · ${l.filename}`]), BAG.log_id || (near[0] && near[0].id));
+  const numeric = BAG.topics.filter(t => t.fields.length);
+  const pref = JSON.parse(localStorage.getItem('bagCmp_' + ID) || 'null') || {};
+  fillSelect($('cTopic'), numeric.map(t => [t.topic, t.topic]), pref.topic);
+  $('offset').value = (BAG.offset_s || 0).toFixed(2);
+  await onLog(pref.col); onTopic(pref.field);
+}
+async function onLog(prefCol) {
+  const id = $('cLog').value; if (!id) return;
+  const rec = await api(`/api/logs/${id}`);
+  const cols = (rec.columns || []).filter(c => !['loopIteration', 'time (us)'].includes(c));
+  const guess = prefCol && cols.includes(prefCol) ? prefCol : ['surfaceRaw', 'rcData[3]', 'navPos[2]'].find(c => cols.includes(c)) || cols[0];
+  fillSelect($('cCol'), cols.map(c => [c, c]), guess);
+  if (id !== BAG.log_id) $('alignStatus').textContent = 'Different log from the saved link: use Auto-align, then Save link.';
+  drawCompare();
+}
+function onTopic(prefField) {
+  const t = BAG.topics.find(x => x.topic === $('cTopic').value);
+  if (!t) return;
+  fillSelect($('cField'), t.fields.map(f => [f, f]), prefField && t.fields.includes(prefField) ? prefField : t.fields[0]);
+  drawCompare();
+}
+async function drawCompare() {
+  const log = $('cLog').value, col = $('cCol').value, topic = $('cTopic').value, field = $('cField').value;
+  if (!log || !col || !topic || !field) return;
+  localStorage.setItem('bagCmp_' + ID, JSON.stringify({ col, topic, field }));
+  const [bb, s] = await Promise.all([api(`/api/logs/${log}/column?name=${encodeURIComponent(col)}`), topicSeries(topic)]);
+  const off = parseFloat($('offset').value) || 0;
+  cmpCharts.forEach(c => c.destroy());
+  const bag = pts(s.t, s[field], -off);                         // bag time → Blackbox time
+  const xs = bb.t.length ? [bb.t[0], bb.t[bb.t.length - 1]] : [0, 1];
+  const x = { min: Math.floor(xs[0]), max: Math.ceil(xs[1]) };
+  cmpCharts = [
+    new Chart($('cmpA'), { type: 'line', data: { datasets: [{ label: `Blackbox · ${col}`, data: pts(bb.t, bb.v), borderColor: C.blue, backgroundColor: C.blue }] },
+      options: xyOpts('seconds from Blackbox log start', { x }) }),
+    new Chart($('cmpB'), { type: 'line', data: { datasets: [{ label: `Bag · ${topic} · ${field}`, data: bag, borderColor: C.orange, backgroundColor: C.orange }] },
+      options: xyOpts('seconds from Blackbox log start', { x }) }),
+  ];
+  const inside = bag.filter(p => p.x >= xs[0] && p.x <= xs[1] && p.y != null).length;
+  if (!inside) $('alignStatus').textContent = 'The bag data falls outside this log at the current offset: try Auto-align.';
+}
+
+$('cLog').onchange = () => onLog(); $('cCol').onchange = drawCompare; $('cTopic').onchange = () => onTopic(); $('cField').onchange = drawCompare;
+$('offset').onchange = drawCompare;
+document.querySelectorAll('.offset button').forEach(b => b.onclick = () => { $('offset').value = ((parseFloat($('offset').value) || 0) + parseFloat(b.dataset.d)).toFixed(2); drawCompare(); });
+$('auto').onclick = async () => {
+  $('alignStatus').textContent = 'Matching the two signals…';
+  try {
+    const q = new URLSearchParams({ log: $('cLog').value, col: $('cCol').value, topic: $('cTopic').value, field: $('cField').value, scale: $('scale').value || 1 });
+    const r = await api(`/api/bags/${ID}/align?${q}`);
+    $('offset').value = r.offset_s.toFixed(2);
+    $('alignStatus').innerHTML = `Best match at <b>${r.offset_s.toFixed(2)} s</b>, similarity ${(r.score * 100).toFixed(0)}%` +
+      (r.score < 0.5 ? ' (weak: check that the two signals really measure the same thing)' : '') + '. Save link to keep it.';
+    drawCompare();
+  } catch (e) { $('alignStatus').innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
+};
+$('saveLink').onclick = async () => {
+  await api(`/api/bags/${ID}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ log_id: $('cLog').value, offset_s: parseFloat($('offset').value) || 0 }) });
+  BAG = await api(`/api/bags/${ID}`); head(); $('alignStatus').textContent = 'Link saved.';
+};
+$('addPlot').onclick = () => TOPIC && addPlot(TOPIC.topic, [...SEL]);
+$('saveMeta').onclick = async () => {
+  await api(`/api/bags/${ID}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uploaded_by: $('who').value, tags: $('tags').value, notes: $('notes').value }) });
+  $('metaStatus').textContent = 'Saved.';
+};
+$('del').onclick = async () => {
+  if (!confirm('Delete this bag from the dashboard? The .mcap file on the Pi is removed too.')) return;
+  await api(`/api/bags/${ID}`, { method: 'DELETE' }); location.href = '/bags';
+};
+
+(async () => {
+  try { [BAG, LOGS] = await Promise.all([api(`/api/bags/${ID}`), api('/api/logs')]); }
+  catch { $('title').textContent = 'Bag not found'; $('meta').innerHTML = '<a href="/bags">All bags</a>'; return; }
+  head();
+  const saved = JSON.parse(localStorage.getItem('bagPlots_' + ID) || 'null');
+  if (saved && saved.length) for (const p of saved) await addPlot(p.topic, p.fields, false);
+  else {   // first visit: plot the first numeric topic so the page isn't empty
+    const skip = /Image|PointCloud|CameraInfo|TFMessage/;
+    const t = BAG.topics.find(x => x.fields.length && !skip.test(x.type)) || BAG.topics.find(x => x.fields.length);
+    if (t) { pickTopic(t.topic); await addPlot(t.topic, t.fields.slice(0, Math.min(3, t.fields.length)), false); }
+  }
+  if (LOGS.length) await setupCompare();
+  else $('alignStatus').textContent = 'No Blackbox logs on the dashboard yet.';
+})();
+live({ bag_updated: async d => { if (d.id === BAG.id) { BAG = await api(`/api/bags/${ID}`); head(); } } });
+</script>
+</body>
+</html>

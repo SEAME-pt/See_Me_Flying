@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Config · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+<style>
+  .cfg-grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .cfg-grid { grid-template-columns: 1fr; } }
+  .vlist { list-style: none; margin: 0; padding: 0; }
+  .vlist li { padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .vlist li:hover { background: #f4f6f8; }
+  .vlist li.sel { background: #eef4fd; border-color: #c9dcf6; }
+  .vlist .t { font-weight: 600; }
+  .vlist .s { font-size: 12px; color: #6b7480; margin-top: 2px; }
+  .pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #eef0f3; color: #444; margin-left: 4px; }
+  .pill.cur { background: #e3f3e6; color: #1d6b2c; }
+  .diff { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .diff th, .diff td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceff2; vertical-align: top; }
+  .diff th { font-size: 12px; color: #6b7480; font-weight: 600; }
+  .diff td.k { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .diff td.v { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; }
+  .diff .before { color: #8a2a2a; }
+  .diff .after { color: #1d6b2c; font-weight: 600; }
+  .chg { font-size: 11px; padding: 1px 6px; border-radius: 4px; }
+  .chg.added { background: #e3f3e6; color: #1d6b2c; } .chg.removed { background: #fbe9e9; color: #8a2a2a; } .chg.changed { background: #fff4e0; color: #7a4a00; }
+  pre.cfg { background: #f7f8fa; border: 1px solid #eceff2; border-radius: 8px; padding: 10px 12px; max-height: 560px; overflow: auto; font-size: 12px; line-height: 1.45; margin: 0; }
+  pre.cfg mark { background: #fff1a8; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  textarea.paste { width: 100%; min-height: 140px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; box-sizing: border-box; }
+  .meta-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .meta-edit textarea { grid-column: 1 / -1; min-height: 50px; width: 100%; box-sizing: border-box; }
+  .meta-edit label { display: block; font-size: 12px; color: #6b7480; margin-bottom: 4px; }
+  .meta-edit input { width: 100%; box-sizing: border-box; }
+  .tabs2 button { border: 0; background: none; padding: 6px 10px; border-bottom: 2px solid transparent; cursor: pointer; font: inherit; color: #6b7480; }
+  .tabs2 button.on { border-color: #257de0; color: #1b2430; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Flight controller config</h1>
+  <p class="sub">Every <code>diff all</code> the team uploads is kept, so you can see what the drone was running on any test day and what changed between versions. In the Configurator, open the <b>CLI</b> tab, type <code>diff all</code>, press Enter, then copy everything it prints (or use <b>Save to File</b>).</p>
+
+  <div class="cfg-grid">
+    <div>
+      <div class="card">
+        <h2>Upload current config</h2>
+        <textarea class="paste" id="paste" placeholder="Paste the diff all output here…"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="pickBtn">…or choose a .txt file</button>
+          <input type="file" id="file" accept=".txt,.cli,.diff,text/plain" hidden>
+          <span id="picked" class="muted" style="font-size:12px"></span>
+        </div>
+        <div class="form" style="margin-top:10px">
+          <div><label>Your name</label><input type="text" id="who" placeholder="e.g. Vasco"></div>
+          <div><label>On the drone since (optional, default: now)</label><input type="datetime-local" id="taken" step="1"></div>
+        </div>
+        <label class="muted" style="font-size:12px">What changed / why (optional)</label>
+        <textarea id="note" placeholder="e.g. failsafe_off_delay 10 → 120, new logic conditions for auto ALTHOLD"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="go">Save config</button>
+          <span id="status" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Versions</h2>
+        <ul class="vlist" id="vlist"><li class="muted">Loading…</li></ul>
+      </div>
+    </div>
+
+    <div class="card" id="detail">
+      <p class="muted">No config uploaded yet. Paste the first <code>diff all</code> on the left.</p>
+    </div>
+  </div>
+</main>
+<script>
+header('config');
+const $ = id => document.getElementById(id);
+let LIST = [], SEL = null, FILE = null;
+$('who').value = localStorage.getItem('bbxWho') || '';
+
+const dt = iso => new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const localInput = iso => iso ? iso.slice(0, 16) : '';
+
+$('pickBtn').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  FILE = e.target.files[0] || null;
+  $('picked').textContent = FILE ? FILE.name : '';
+  if (FILE) $('paste').value = await FILE.text();
+};
+['dragover', 'dragenter'].forEach(ev => $('paste').addEventListener(ev, e => e.preventDefault()));
+$('paste').addEventListener('drop', async e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) { $('paste').value = await f.text(); $('picked').textContent = f.name; }
+});
+
+$('go').onclick = async () => {
+  const text = $('paste').value.trim();
+  if (!text) { $('status').textContent = 'Paste the diff all output first.'; return; }
+  localStorage.setItem('bbxWho', $('who').value);
+  const fd = new FormData();
+  fd.append('text', text); fd.append('uploaded_by', $('who').value);
+  fd.append('note', $('note').value); fd.append('taken_at', $('taken').value);
+  $('go').disabled = true; $('status').textContent = 'Saving…';
+  try {
+    const r = await api('/api/configs', { method: 'POST', body: fd });
+    if (r.status === 'unchanged') {
+      $('status').innerHTML = '<span class="warn">Identical to the current config, so nothing new was saved.</span>';
+    } else {
+      $('status').innerHTML = '<span class="ok">Saved.</span>';
+      $('paste').value = ''; $('note').value = ''; $('taken').value = ''; $('picked').textContent = '';
+    }
+    await loadList(); select(r.id);
+  } catch (err) {
+    $('status').innerHTML = `<span class="warn">${esc(err.message)}</span>`;
+  } finally { $('go').disabled = false; }
+};
+
+async function loadList() {
+  LIST = await api('/api/configs');
+  const cur = LIST.length ? LIST[LIST.length - 1].id : null;
+  $('vlist').innerHTML = LIST.length ? [...LIST].reverse().map(c => `
+    <li data-id="${c.id}" class="${c.id === SEL ? 'sel' : ''}">
+      <div class="t">${esc(dt(c.taken_at))}${c.id === cur ? '<span class="pill cur">current</span>' : ''}</div>
+      <div class="s">${c.uploaded_by ? esc(c.uploaded_by) + ' · ' : ''}${c.changes === null ? 'first version' : `${c.changes} change${c.changes === 1 ? '' : 's'}`}${c.firmware ? ' · ' + esc(c.firmware) : ''}</div>
+      ${c.note ? `<div class="s">${esc(c.note.length > 90 ? c.note.slice(0, 90) + '…' : c.note)}</div>` : ''}
+    </li>`).join('') : '<li class="muted">None yet.</li>';
+  $('vlist').querySelectorAll('li[data-id]').forEach(li => li.onclick = () => select(li.dataset.id));
+}
+
+async function select(id, against = '') {
+  SEL = id;
+  $('vlist').querySelectorAll('li[data-id]').forEach(li => li.classList.toggle('sel', li.dataset.id === id));
+  const c = await api(`/api/configs/${id}` + (against ? `?against=${against}` : ''));
+  const others = LIST.filter(x => x.id !== id);
+  const opts = others.map(o => `<option value="${o.id}" ${c.against && c.against.id === o.id ? 'selected' : ''}>${esc(dt(o.taken_at))}${o.uploaded_by ? ' · ' + esc(o.uploaded_by) : ''}</option>`).join('');
+  const inf = c.info;
+  $('detail').innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Config from ${esc(dt(c.taken_at))}</h2>
+      <div class="row">
+        <a class="btn" href="/api/configs/${c.id}/download">Download .txt</a>
+        <button class="btn" id="copy">Copy</button>
+        <button class="btn danger" id="del">Delete</button>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:4px">${[inf.firmware, inf.board || inf.target, inf.craft_name && `craft “${esc(inf.craft_name)}”`, `${c.settings} settings`].filter(Boolean).join(' · ')}
+      · uploaded ${esc(dt(c.uploaded_at))}${c.uploaded_by ? ' by ' + esc(c.uploaded_by) : ''}</div>
+    <div class="meta-edit">
+      <div><label>Uploaded by</label><input type="text" id="eWho" value="${esc(c.uploaded_by)}"></div>
+      <div><label>On the drone since</label><input type="datetime-local" id="eTaken" step="1" value="${esc(localInput(c.taken_at))}"></div>
+      <textarea id="eNote" placeholder="What changed / why">${esc(c.note)}</textarea>
+    </div>
+    <div class="row"><button class="btn" id="saveMeta">Save details</button><span id="metaStatus" class="muted"></span></div>
+
+    <div class="tabs2" style="margin-top:18px;border-bottom:1px solid #eceff2">
+      <button id="tDiff" class="on">Changes${c.against ? ` (${c.diff.length})` : ''}</button><button id="tFull">Full config</button>
+    </div>
+    <div id="pDiff" style="margin-top:12px">
+      ${others.length ? `<div class="row" style="margin-bottom:10px"><span class="muted">Compared with</span>
+        <select id="against">${opts}</select></div>` : ''}
+      ${!c.against ? '<p class="muted">This is the first version, so there is nothing to compare it with yet.</p>'
+        : !c.diff.length ? '<p class="muted">No differences.</p>'
+        : `<table class="diff"><thead><tr><th>Setting</th><th></th><th>Before</th><th>After</th></tr></thead><tbody>
+          ${c.diff.map(d => `<tr><td class="k">${esc(d.key)}</td><td><span class="chg ${d.change}">${d.change}</span></td>
+            <td class="v before">${d.before === null ? '—' : esc(d.before)}</td><td class="v after">${d.after === null ? '—' : esc(d.after)}</td></tr>`).join('')}
+          </tbody></table>`}
+    </div>
+    <div id="pFull" style="display:none;margin-top:12px">
+      <input type="text" id="find" placeholder="Search, e.g. failsafe or logic" style="width:100%;margin-bottom:8px">
+      <pre class="cfg" id="full"></pre>
+    </div>`;
+  const showFull = q => {
+    const lines = c.text.split('\n');
+    const keep = q ? lines.filter(l => l.toLowerCase().includes(q.toLowerCase())) : lines;
+    const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+    $('full').innerHTML = keep.map(l => re ? esc(l).replace(re, m => `<mark>${m}</mark>`) : esc(l)).join('\n') || '<span class="muted">No matching lines.</span>';
+  };
+  showFull('');
+  $('find').oninput = e => showFull(e.target.value);
+  $('tDiff').onclick = () => { $('tDiff').classList.add('on'); $('tFull').classList.remove('on'); $('pDiff').style.display = ''; $('pFull').style.display = 'none'; };
+  $('tFull').onclick = () => { $('tFull').classList.add('on'); $('tDiff').classList.remove('on'); $('pFull').style.display = ''; $('pDiff').style.display = 'none'; };
+  if ($('against')) $('against').onchange = e => select(id, e.target.value);
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(c.text); toast('Copied. Paste it into the CLI tab and type <code>save</code> to restore this config.'); } catch { toast('Copy blocked by the browser: use Download instead.'); } };
+  $('del').onclick = async () => {
+    if (!confirm('Delete this config version? This cannot be undone.')) return;
+    await api(`/api/configs/${id}`, { method: 'DELETE' }); SEL = null; await loadList();
+    if (LIST.length) select(LIST[LIST.length - 1].id); else $('detail').innerHTML = '<p class="muted">No config uploaded yet.</p>';
+  };
+  $('saveMeta').onclick = async () => {
+    await api(`/api/configs/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note: $('eNote').value, uploaded_by: $('eWho').value, taken_at: $('eTaken').value }) });
+    $('metaStatus').textContent = 'Saved.'; await loadList(); select(id, against);
+  };
+}
+
+(async () => {
+  await loadList();
+  const want = new URLSearchParams(location.search).get('id');
+  if (want && LIST.some(c => c.id === want)) select(want);
+  else if (LIST.length) select(LIST[LIST.length - 1].id);
+})();
+
+live({
+  config_added: async d => { await loadList(); toast('A new config was uploaded.'); if (!SEL) select(d.id); },
+  config_updated: () => loadList(),
+  config_deleted: () => loadList(),
+});
+</script>
+</body>
+</html>

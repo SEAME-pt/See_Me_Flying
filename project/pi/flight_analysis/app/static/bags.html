@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROS bags · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <h1>ROS 2 bags</h1>
+  <p class="sub">Bags recorded on the gateway (<code>.mcap</code>). Upload them on the <a href="/upload">Upload</a> page. A bag is linked automatically to the Blackbox log closest in time (within 15 minutes); you can change the link and fine-tune the time offset on the bag's page.</p>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search file name, notes, tags…" style="min-width:300px">
+    <span class="muted" id="count"></span>
+  </div>
+  <div class="tablewrap">
+    <table class="data">
+      <thead><tr>
+        <th>Recorded</th><th>File</th><th class="num">Length</th><th class="num">Topics</th><th class="num">Messages</th>
+        <th>Linked Blackbox log</th><th>Notes</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script>
+header('bags');
+let BAGS = [], LOGS = {};
+const dur = s => s == null ? '—' : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${s.toFixed(1)} s`;
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const rows = BAGS.filter(b => !q || [b.filename, b.notes, b.tags, b.uploaded_by].join(' ').toLowerCase().includes(q));
+  document.getElementById('count').textContent = `${rows.length} bag${rows.length === 1 ? '' : 's'}`;
+  document.getElementById('rows').innerHTML = rows.length ? [...rows].reverse().map(b => {
+    const lg = LOGS[b.log_id];
+    return `<tr onclick="location.href='/bag/${b.id}'" style="cursor:pointer">
+      <td>${esc(new Date(b.start_time || b.uploaded_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
+      <td>${esc(b.filename)}${b.tags ? ` <span class="muted">· ${esc(b.tags)}</span>` : ''}</td>
+      <td class="num">${dur(b.duration_s)}</td><td class="num">${b.topic_count}</td><td class="num">${fmt(b.messages)}</td>
+      <td>${lg ? `<a href="/log/${lg.id}" onclick="event.stopPropagation()">${esc(shortLabel(lg))}</a>` : '<span class="muted">none</span>'}</td>
+      <td class="muted">${esc((b.notes || '').slice(0, 80))}</td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="muted">No bags yet. Upload a .mcap on the Upload page.</td></tr>';
+}
+async function load() {
+  const [bags, logs] = await Promise.all([api('/api/bags'), api('/api/logs')]);
+  BAGS = bags; LOGS = Object.fromEntries(logs.map(l => [l.id, l])); render();
+}
+document.getElementById('q').oninput = render;
+load();
+live({ bag_added: () => { load(); toast('A new bag was uploaded.'); }, bag_updated: load, bag_deleted: load, log_deleted: load });
+</script>
+</body>
+</html>
