@@ -545,17 +545,17 @@ Publish fake `/joy` messages, as the real radio would send, into the full sim: e
 
 # Order of work
 
-| Step | Work | Effort | CI cost |
-| --- | --- | --- | --- |
-| 1 | **B1** config consistency + **E1** pytest in the telemetry job (done) | Small | +seconds |
-| 2 | **A1 + A2** MSP framing and decoders (done) | Small | +seconds |
-| 3 | **A3** capture replay (done) | Small | +seconds |
-| 4 | **C2** full stack with a fake drone ⭐ (done) | Medium | +~30 s |
-| 5 | **B2** fc_bridge with `sim.yaml`, **C6** launch files (done), **C7** worlds (done) | Small | +~20 s |
-| 6 | **C1, C3, C4** node tests, **E2–E5** lint | Medium | +~1 min |
-| 7 | **D0 + D1** Gazebo flight tests, nightly (done) | Large | Nightly only |
-| 8 | **A5** INAV SITL, nightly | Medium/large | Nightly only |
-| 9 | **E9** required checks | Settings only | — |
+| Step | Work                                                                               | Effort        | CI cost      |
+| ---- | ---------------------------------------------------------------------------------- | ------------- | ------------ |
+| 1    | **B1** config consistency + **E1** pytest in the telemetry job (done)              | Small         | +seconds     |
+| 2    | **A1 + A2** MSP framing and decoders (done)                                        | Small         | +seconds     |
+| 3    | **A3** capture replay (done)                                                       | Small         | +seconds     |
+| 4    | **C2** full stack with a fake drone ⭐ (done)                                       | Medium        | +~30 s       |
+| 5    | **B2** fc_bridge with `sim.yaml`, **C6** launch files (done), **C7** worlds (done) | Small         | +~20 s       |
+| 6    | **C1, C3, C4** node tests, **E2–E5** lint                                          | Medium        | +~1 min      |
+| 7    | **D0 + D1** Gazebo flight tests, nightly (done)                                    | Large         | Nightly only |
+| 8    | **A5** INAV SITL, nightly                                                          | Medium/large  | Nightly only |
+| 9    | **E9** required checks                                                             | Settings only | —            |
 
 Steps 1–3 cover telemetry, INAV and the drone limits with fast tests that run on every PR. Step 4 checks that the whole ROS stack works together. Steps 7–8 test the real simulator and the real INAV firmware.
 
