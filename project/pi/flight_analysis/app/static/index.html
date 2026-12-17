@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <h1>Test overview</h1>
+  <p class="sub">Every uploaded Blackbox log, oldest on the left. Click any bar or point to open that log. Updates automatically when someone uploads.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="toolbar">
+    <div class="chips" id="filters">
+      <button class="chip on" data-k="all">All logs</button>
+      <button class="chip" data-k="flight">Flights</button>
+      <button class="chip" data-k="hand">Hand tests</button>
+      <button class="chip" data-k="bench">Bench</button>
+    </div>
+    <span class="muted" id="count"></span>
+  </div>
+  <div class="grid2" id="charts"></div>
+</main>
+<script src="/static/js/overview.js"></script>
+</body>
+</html>

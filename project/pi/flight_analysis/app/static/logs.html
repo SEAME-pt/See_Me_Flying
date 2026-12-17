@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All logs · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <h1>All Blackbox logs</h1>
+  <p class="sub">Ordered by test date, oldest first (the date comes from the Blackbox file name, or from the upload form). Click a row for graphs and raw data.</p>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search file name, notes, tags…" style="min-width:280px">
+    <div class="chips" id="filters">
+      <button class="chip on" data-k="all">All</button>
+      <button class="chip" data-k="flight">Flights</button>
+      <button class="chip" data-k="hand">Hand tests</button>
+      <button class="chip" data-k="bench">Bench</button>
+      <button class="chip" data-k="short">Short arms</button>
+    </div>
+    <button class="chip" id="order" title="Change sort order">Oldest first ↓</button>
+    <span class="muted" id="count"></span>
+  </div>
+  <div class="tablewrap">
+    <table class="data">
+      <thead><tr>
+        <th>Date &amp; time</th><th>File</th><th>Type</th><th class="num">Length</th><th class="num">Max height</th>
+        <th class="num">Vibration (air)</th><th class="num">Height error</th><th>Modes</th><th>Notes</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+header('logs');
+let LOGS = [], FILTER = 'all', DESC = false, fresh = new Set();
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  let logs = LOGS.filter(l => (FILTER === 'all' || l.kind === FILTER) &&
+    (!q || [l.filename, l.notes, l.tags, l.uploaded_by].join(' ').toLowerCase().includes(q)));
+  if (DESC) logs = [...logs].reverse();
+  document.getElementById('count').textContent = `${logs.length} of ${LOGS.length} logs`;
+  let lastDay = null, html = '';
+  for (const l of logs) {
+    const day = dayLabel(l);
+    if (day !== lastDay) { html += `<tr class="day"><td colspan="9">${day}</td></tr>`; lastDay = day; }
+    const m = l.metrics;
+    const herr = m.althold_err_cm ?? m.height_err_cm;
+    html += `<tr class="click ${fresh.has(l.id) ? 'new' : ''}" onclick="location.href='/log/${l.id}'">
+      <td style="white-space:nowrap">${when(l)}${l.seq ? ' <span class="muted">#' + l.seq + '</span>' : ''}</td>
+      <td><a href="/log/${l.id}">${esc(l.filename)}</a></td>
+      <td>${kindBadge(l.kind, l.metrics)}</td>
+      <td class="num">${fmt(m.duration_s, 1, ' s')}</td>
+      <td class="num">${m.max_height_cm > 5 ? fmt(m.max_height_cm, 0, ' cm') : '—'}</td>
+      <td class="num">${fmt(m.vib_air_median)}</td>
+      <td class="num">${herr != null ? fmt(herr, 0, ' cm') : '—'}</td>
+      <td>${modeTags((m.modes_seen || []).filter(x => x !== 'ANGLE'))}</td>
+      <td><div class="notesline" title="${esc(l.notes)}">${esc(l.notes)}${l.tags ? ' <span class="muted">' + esc(l.tags) + '</span>' : ''}</div></td></tr>`;
+  }
+  document.getElementById('rows').innerHTML = html || '<tr><td colspan="9" class="empty">No logs yet. <a href="/upload">Upload the first one</a>.</td></tr>';
+}
+async function load() { LOGS = await api('/api/logs'); render(); }
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return; FILTER = b.dataset.k;
+  document.querySelectorAll('#filters .chip').forEach(x => x.classList.toggle('on', x === b)); render();
+});
+document.getElementById('order').addEventListener('click', e => { DESC = !DESC; e.target.textContent = DESC ? 'Newest first ↑' : 'Oldest first ↓'; render(); });
+load();
+live({ log_added: d => { fresh.add(d.id); toast(`New log: <a href="/log/${d.id}">${esc(d.filename)}</a>`); load(); }, log_updated: load, log_deleted: load });
+</script>
+</body>
+</html>

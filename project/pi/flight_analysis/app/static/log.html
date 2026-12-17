@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log · Blackbox dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/common.js"></script>
+<style>
+  .verdicts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+  .verdicts li { border: 1px solid #e6e9ee; border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 22px 1fr; gap: 2px 8px; }
+  .verdicts .ic { grid-row: span 2; font-weight: 700; font-size: 14px; line-height: 20px; text-align: center; border-radius: 50%; width: 20px; height: 20px; color: #fff; }
+  .verdicts .lb { font-weight: 600; font-size: 13px; } .verdicts .tx { font-size: 12.5px; color: #4b5563; }
+  .verdicts .ok .ic { background: #1f8a4c; } .verdicts .warn .ic { background: #c27c0e; } .verdicts .bad .ic { background: #c62828; } .verdicts .unknown .ic { background: #9aa3ad; }
+  .verdicts .lvl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-left: 6px; }
+  .verdicts .ok .lvl { color: #1f8a4c; } .verdicts .warn .lvl { color: #9a6208; } .verdicts .bad .lvl { color: #c62828; } .verdicts .unknown .lvl { color: #6b7480; }
+  .health .plot { position: relative; height: 220px; } .health h3.ch { font-size: 13px; margin: 0 0 4px; color: #4b5563; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="latestBanner" class="banner" style="display:none">Showing the most recently uploaded log. This page switches to the next upload automatically.</div>
+  <div class="loghead">
+    <div>
+      <h1 id="title">Loading…</h1>
+      <div class="muted" id="meta"></div>
+    </div>
+    <div class="actions">
+      <input type="datetime-local" id="when" step="1" title="Test date and time (used for ordering)">
+      <select id="kind" title="Test type">
+        <option value="flight">Flight</option><option value="hand">Hand test</option>
+        <option value="bench">Bench</option><option value="short">Short arm</option>
+      </select>
+      <a class="btn primary" id="replay" style="display:none" target="_blank" rel="noopener">Replay flight</a>
+      <a class="btn" id="download">Download CSV</a>
+      <a class="btn" id="downloadRaw" style="display:none">Download raw log</a>
+      <button class="btn danger" id="del">Delete</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="two" style="margin-bottom:16px">
+    <div class="card">
+      <h2>Notes</h2>
+      <p class="desc">What was tested, settings changed, what happened. Visible to the whole team.</p>
+      <textarea id="notes" placeholder="e.g. Auto ALTHOLD test, CH8 middle, landing reset at 10 cm"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <input type="text" id="tags" placeholder="tags, comma separated" style="flex:1">
+        <button class="btn primary" id="save">Save</button><span id="saved" class="ok"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Flight-mode changes</h2>
+      <p class="desc">Every change of active modes, with the rangefinder height at that moment.</p>
+      <div class="events"><table class="data"><tbody id="events"></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="card health" id="health" style="margin-bottom:16px;display:none">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">ALTHOLD health</h2>
+      <span class="muted" id="healthSub"></span>
+    </div>
+    <p class="desc">Is the height estimate trustworthy while ALTHOLD is on? Checked from 0.5 s after it engages, against the rangefinder.</p>
+    <ul class="verdicts" id="verdicts"></ul>
+    <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px">
+      <div><h3 class="ch">Height during the hold (cm)</h3><div class="plot"><canvas id="hHeight"></canvas></div></div>
+      <div><h3 class="ch">Vertical speed (cm/s): estimate vs rangefinder</h3><div class="plot"><canvas id="hSpeed"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="legend-bands"><span style="--c:rgba(37,125,224,.25)">ALTHOLD active</span><span style="--c:rgba(106,76,226,.28)">MSP override</span><span style="--c:rgba(198,40,40,.35)">FAILSAFE</span><span class="muted">(shaded on every chart)</span></div>
+  <div class="stack" id="charts"></div>
+
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div><h2>Raw data</h2><p class="desc" id="rawdesc">Every row of the CSV, exactly as uploaded.</p></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <details><summary class="btn">Columns</summary><div id="colpick" style="max-height:260px;overflow:auto;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px;position:absolute;z-index:5;columns:3;width:640px"></div></details>
+        <button class="btn" id="prev">← Prev</button>
+        <span id="pageinfo" class="muted"></span>
+        <button class="btn" id="next">Next →</button>
+        <input type="text" id="jump" placeholder="go to second…" style="width:130px">
+      </div>
+    </div>
+    <div class="rawwrap"><table class="data"><thead id="rawhead"></thead><tbody id="rawbody"></tbody></table></div>
+  </div>
+</main>
+<script src="/static/js/log.js"></script>
+</body>
+</html>
