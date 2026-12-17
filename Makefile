@@ -122,22 +122,33 @@ BENCH := python3 project/telemetry/msp_bench.py
 
 # Own ROS domain, like sim-dashboard: teammates' stacks on domain 6 can't mix in.
 DRONE_DOMAIN ?= 61
+FLIGHTS := project/logs/measurements/flights
 # Wi-Fi power saving drops the drone link for 0.3-2 s at a time (Dec 4); a reboot
 # turns it back on. drone.launch.py prints this in red after the start-up text.
 WIFI_POWER_SAVE_CHECK = for i in $$(iw dev 2>/dev/null | awk '/Interface/ {print $$2}'); do \
 	iw dev $$i get power_save 2>/dev/null | grep -q ': on' && \
 	echo "WARNING: Wi-Fi power saving is on ($$i), it drops the drone link. Off: sudo iw dev $$i set power_save off"; \
 	done; true
-drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lichtblick + a bag [ARGS="rc_override:=true"] [CAMERA_DEVICE=/dev/videoN]
+# Ctrl-C stops the launch; the trap keeps this recipe alive to hand the bag to
+# upload_bags.sh, which runs on in the background until the Pi is reachable.
+drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lichtblick + a bag, uploaded after [ARGS="rc_override:=true"] [CAMERA_DEVICE=/dev/videoN] [UPLOAD=0]
 	@echo "Grafana: http://localhost:3000   Lichtblick: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
-	@echo "Bags: project/logs/measurements/flights/"
+	@echo "Bags: $(FLIGHTS)/"
 	@echo "To join (make shell): export ROS_DOMAIN_ID=$(DRONE_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
+	@start="$$(date '+%F %T')"; trap true INT; \
 	$(COMPOSE) exec -e ROS_DOMAIN_ID=$(DRONE_DOMAIN) -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
 		-e DRONE_WARNING="$$($(WIFI_POWER_SAVE_CHECK))" \
 		$(if $(CAMERA_DEVICE),-e CAMERA_DEVICE=$(CAMERA_DEVICE)) \
 		$(SERVICE) bash -c 'cd ~/ros2_ws && \
 		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
-		ros2 launch drone_bringup drone.launch.py $(ARGS)'
+		ros2 launch drone_bringup drone.launch.py $(ARGS)'; \
+	if [ "$(UPLOAD)" != 0 ]; then \
+		nohup setsid -f bash $(SCRIPTS)/upload_bags.sh --wait --since "$$start" >> $(FLIGHTS)/upload.log 2>&1 < /dev/null; \
+		echo "Uploading the bag to the Blackbox dashboard in the background (log: $(FLIGHTS)/upload.log)"; \
+	fi
+
+upload-bags: ## Upload bags not sent yet to the Blackbox dashboard on the Pi [BAGS="project/logs/measurements/flights/<folder> ..."]
+	bash $(SCRIPTS)/upload_bags.sh $(BAGS)
 
 bench: ## Full MSP bench, PROPS OFF: make bench NOTE="where, setup" [ARGS="--serial /dev/ttyUSB0"]
 	@test -n "$(NOTE)" || { echo 'Say the conditions: make bench NOTE="bench, Pi USB bridge, radio off"'; exit 2; }
@@ -178,5 +189,5 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
 	sim-keyboard sim-person sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
-	drone bench wifi-rtt capture bench-mtf bench-mtf-summary \
+	drone upload-bags bench wifi-rtt capture bench-mtf bench-mtf-summary \
 	bench-rc bench-armed motor-music thrust-ramp
