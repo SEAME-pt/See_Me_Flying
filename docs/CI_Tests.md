@@ -562,3 +562,7 @@ Steps 1–3 cover telemetry, INAV and the drone limits with fast tests that run 
 # Tags
 
 #tests
+
+# Sprint
+
+[Sprint 2](sprints/sprint_2.md)

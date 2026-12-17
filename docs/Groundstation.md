@@ -46,3 +46,7 @@ ssh seemeflying@10.20.87.11
 # Tags
 
 #hardware
+
+# Sprint
+
+[Sprint 2](sprints/sprint_2.md)

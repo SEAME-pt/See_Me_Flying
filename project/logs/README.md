@@ -94,3 +94,7 @@ Use one name per kind of measurement, and keep the same keys between runs so `hi
 # Tags
 
 #tests
+
+# Sprint
+
+[Sprint 3](../../docs/sprints/sprint_3.md)

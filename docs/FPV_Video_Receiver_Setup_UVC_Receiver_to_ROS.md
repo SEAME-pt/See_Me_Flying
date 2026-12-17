@@ -177,3 +177,7 @@ After these, the next step is a perception node: subscribe to `/image_raw`, conv
 # Tags
 
 #guides 
+
+# Sprint
+
+[Sprint 2](sprints/sprint_2.md)
