@@ -59,7 +59,7 @@ make sim-keyboard   # builds the ROS code (make ws), then flies in Gazebo with t
 | FC ↔ ground link | ESP-12E/F (ESP8266) running esp-link 3.2.47, Wi-Fi AP `seemeflying`, TCP `192.168.4.1:23`, UART1 at 115200 baud |
 | Radio | RadioMaster Pocket, ExpressLRS 4.1.0 (BETAFPV Nano RX), 2.4 GHz |
 | Video | Caddx Ratel 2 analog → 5.8 GHz VTX → USB UVC receiver → ROS `/image_raw` |
-| Ground station | Raspberry Pi 5 (16 GB, AI HAT+) and team laptops ([details](docs/Groundstation.md)) |
+| Ground station | Lenovo ThinkPad P16 Gen 2 (Intel Core i9-13980HX, 32 GB RAM, NVIDIA GPU), the official one for the end of the project; the Raspberry Pi 5 and other laptops were used during development ([details](docs/Groundstation.md)) |
 | Monitoring | Grafana on http://localhost:3000, metrics exporter on port 9105 |
 
 ### ROS_DOMAIN_ID = 6
@@ -242,6 +242,7 @@ Run everything from the repo root. `make` (or `make help`) lists all commands. N
 | `make up` / `make build` | Write `.env` and start the container / rebuild the image |
 | `make ws` | Build the ROS code (`colcon build`) |
 | `make sim-keyboard`, `make sim-joy` | Build, then Gazebo with the keyboard or the RadioMaster; both ask for the camera |
+| `make sim-person` | Like `sim-keyboard`, plus a person walking in the room on a second keyboard |
 | `make test`, `make sim-test` | All tests like CI / the headless Gazebo flight test; results in `project/logs/` |
 | `make monitor` | Grafana dashboard on http://localhost:3000 |
 | `make drone` | Real drone: fc_bridge, FPV video, Grafana, Lichtblick and a bag of the session, uploaded to the Blackbox dashboard after |

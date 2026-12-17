@@ -205,3 +205,8 @@ The 5 s start delay of `setpoint_pub` is wall time, which could look risky on a 
 
 #firmware 
 #hardware 
+
+# Sprint
+
+[Sprint 2](sprints/sprint_2.md)
+[Sprint 3](sprints/sprint_3.md)

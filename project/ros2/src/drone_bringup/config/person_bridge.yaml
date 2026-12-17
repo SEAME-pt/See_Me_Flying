@@ -1,0 +1,19 @@
+# The simulated person (sim.launch.py person:=true), apart from gz_bridge.yaml:
+# that file holds the drone's topics only (test_worlds checks it talks to one drone).
+
+# What moves the person: Twist, forward speed (linear.x) and turn rate (angular.z).
+# The keyboard (make sim-person) or person_walker (goals and missions), never both.
+- ros_topic_name: "/person/cmd_vel"
+  gz_topic_name: "/person/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# Where the person really is (its guide; the actor stops 0.15 m short of it), in the
+# world frame. Ground truth for tests only: the answer the vision's estimate is
+# checked against. Never feed it to the perception.
+- ros_topic_name: "/sim/person/ground_truth"
+  gz_topic_name: "/person/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS

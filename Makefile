@@ -66,6 +66,9 @@ sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_se
 sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 	bash $(SCRIPTS)/sim_keyboard.sh
 
+sim-person: ws ## Gazebo + a person walking in the room, the drone and the person each on a keyboard
+	bash $(SCRIPTS)/sim_person.sh
+
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
 
@@ -120,6 +123,12 @@ BENCH := python3 project/telemetry/msp_bench.py
 # Own ROS domain, like sim-dashboard: teammates' stacks on domain 6 can't mix in.
 DRONE_DOMAIN ?= 61
 FLIGHTS := project/logs/measurements/flights
+# Wi-Fi power saving drops the drone link for 0.3-2 s at a time (Dec 4); a reboot
+# turns it back on. drone.launch.py prints this in red after the start-up text.
+WIFI_POWER_SAVE_CHECK = for i in $$(iw dev 2>/dev/null | awk '/Interface/ {print $$2}'); do \
+	iw dev $$i get power_save 2>/dev/null | grep -q ': on' && \
+	echo "WARNING: Wi-Fi power saving is on ($$i), it drops the drone link. Off: sudo iw dev $$i set power_save off"; \
+	done; true
 # Ctrl-C stops the launch; the trap keeps this recipe alive to hand the bag to
 # upload_bags.sh, which runs on in the background until the Pi is reachable.
 drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lichtblick + a bag, uploaded after [ARGS="rc_override:=true"] [CAMERA_DEVICE=/dev/videoN] [UPLOAD=0]
@@ -128,6 +137,7 @@ drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lich
 	@echo "To join (make shell): export ROS_DOMAIN_ID=$(DRONE_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 	@start="$$(date '+%F %T')"; trap true INT; \
 	$(COMPOSE) exec -e ROS_DOMAIN_ID=$(DRONE_DOMAIN) -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+		-e DRONE_WARNING="$$($(WIFI_POWER_SAVE_CHECK))" \
 		$(if $(CAMERA_DEVICE),-e CAMERA_DEVICE=$(CAMERA_DEVICE)) \
 		$(SERVICE) bash -c 'cd ~/ros2_ws && \
 		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
@@ -178,6 +188,6 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
+	sim-keyboard sim-person sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
 	drone upload-bags bench wifi-rtt capture bench-mtf bench-mtf-summary \
 	bench-rc bench-armed motor-music thrust-ramp

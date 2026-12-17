@@ -36,3 +36,7 @@ The radio setup itself is in the [ELRS guide](./ELRS_Guide.md); the ESP12 in the
 # Tags
 
 #tests
+
+# Sprint
+
+[Sprint 3](sprints/sprint_3.md)

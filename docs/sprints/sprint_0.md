@@ -5,9 +5,8 @@ title: Sprint 0
 
 - **Period:** 6 October – 16 October 2026
 - **Duration:** 2 weeks
-- **Phase:** Onboarding & Baseline
 
-### [Documents the selection of INAV 9.1.0 as the drone’s flight firmware, custom flight controller target configuration, sensor calibration, safety switch setup, and the technical challenges encountered during setup.](project/telemetry/inav/README.md)
+### [Documents the selection of INAV 9.1.0 as the drone’s flight firmware, custom flight controller target configuration, sensor calibration, safety switch setup, and the technical challenges encountered during setup.](../../project/telemetry/inav/README.md)
 
 ## 1. Sprint Objective
 
@@ -24,7 +23,7 @@ The sprint also establishes the initial drone architecture, communication paths,
 
 ### 2.1 Hardware
 
-![Diagram](wire_diagram.png)
+![Diagram](../../project/hardware/wiring/wire_diagram.png)
 
 - Drafted the initial wiring plan covering the camera, Wi-fi module and optical flow sensor.
 - Defined the ESP8266 to UART1, and the ThoneFlow sensor to UART4, leaving UART6 free for eventual hardware add-on.
@@ -85,7 +84,34 @@ The intended behavior is to detect command loss and trigger a predefined safe re
 
 ## 7. Sprint Outcome
 
-Sprint 0 established the initial hardware plan, shared software environment, command-monitoring concept, and system architecture. These provide the baseline for moving into implementation, integration, and validation in the following sprints. The open items above carried over into [Sprint 1](sprint_1.md); the hardware details are in the [hardware overview](project/hardware/README.md).
+Sprint 0 established the initial hardware plan, shared software environment, command-monitoring concept, and system architecture. These provide the baseline for moving into implementation, integration, and validation in the following sprints. The open items above carried over into [Sprint 1](sprint_1.md); the hardware details are in the [hardware overview](../../project/hardware/README.md).
+
+## 8. Issues
+
+Issues tagged with this sprint (`gh issue list --search "sprint: Sprint 0"`):
+
+**Whole team (ALL)**
+
+- #113 ALL-5.3 Docs patch
+
+**ROS 2 (ROS)**
+
+- #102 ROS · Sim stack fixes: Gazebo model cache and arm-switch debounce
+- #103 ROS · State back through fc_bridge (odom, attitude, rangefinder)
+- #68 ROS-2 · Turn the watchdog into a real safe response
+- #55 ROS-3 · Agree one set of rates and timeouts
+- #58 ROS-3.3 Fix the Sprint 0 note
+
+**Flight controller and MSP (INAV)**
+
+- #107 INAV · Battery voltage and accelerometer calibration
+- #65 INAV-3 · Open the MSP port on UART1
+
+**Hardware (HW)**
+
+- #106 HW · Replace the Crossfire receiver with ExpressLRS
+- #7 HW-1 · Validate the Sprint 0 wiring
+- #21 HW-2 · Confirm power choices against datasheets
 
 # Tags
 

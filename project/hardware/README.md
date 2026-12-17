@@ -104,7 +104,7 @@ Battery life is also a constraint that comes with the drone's specifications: th
 
 ## Wiring
 
-We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during [Sprint 0](sprint_0.md).
+We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during [Sprint 0](../../docs/sprints/sprint_0.md).
 
 | UART | Device | Voltage |
 | --- | --- | --- |
@@ -127,10 +127,15 @@ We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during
 
 ## Ground station
 
-The ground station is not a fixed computer but whichever machine is, at any point in time, ready to run everything we need for the drone to fly. [The ground station page](../../docs/Groundstation.md) explains it in more depth and shows how to connect to and use our Raspberry Pi.
+The official ground station for the end of the project is the Lenovo ThinkPad P16 Gen 2 (Intel Core i9-13980HX, 32 GB RAM, NVIDIA GPU). During development, other machines, including a Raspberry Pi 5, also ran the tools the drone needs. [The ground station page](../../docs/Groundstation.md) explains it in more depth and keeps the notes on the Raspberry Pi.
 
 [Sources](../../docs/Sources.md)
 
 # Tags
 
 #hardware
+
+# Sprint
+
+[Sprint 1](../../docs/sprints/sprint_1.md)
+[Sprint 2](../../docs/sprints/sprint_2.md)

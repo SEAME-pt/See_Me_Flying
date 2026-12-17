@@ -7,11 +7,26 @@ title: Ground Station
 
 The ground station is the PC that will be connected to the drone at all times, receiving, interpreting and sending information from and to the drone.
 
-Multiple ground stations were used during the development of the project, the main three being a Raspberry Pi 5 running Raspberry Pi OS Lite with no desktop environment, a Lenovo ThinkPad P16 Gen 2 running Ubuntu 22.04 and a Lenovo Yoga 7 on Arch Linux.
+## Official ground station
+
+For the end of the project, the official ground station is the **Lenovo ThinkPad P16 Gen 2** (decided on 15 December 2026):
+
+| | |
+| --- | --- |
+| CPU | Intel Core i9-13980HX (24 cores, 32 threads) |
+| Memory | 32 GB |
+| GPU | NVIDIA (exact model: `nvidia-smi` on the laptop) |
+| OS | Ubuntu 22.04 |
+
+The drone, a 2.5-inch cinewhoop, carries no companion computer. Everything that is not the flight controller runs on the ground station: the ROS 2 stack, perception on the analog video from the [UVC receiver](FPV_Video_Receiver_Setup_UVC_Receiver_to_ROS.md), the mission, and the MSP link to the drone. Its NVIDIA GPU runs the YOLO detector ([computer vision guide, step 8.2](Computer_Vision_Ratel2.md#step-8-deploy-and-measure)).
 
 The ground station has all the dependencies needed to run the project, or a way to set them up easily: on a laptop, `make up` builds the dev container (see the [root README](../README.md#quick-start)).
 
-## How to use the Raspberry Pi
+## Ground stations used during development
+
+Multiple ground stations were used during the development of the project, the main three being a Raspberry Pi 5 running Raspberry Pi OS Lite with no desktop environment, the Lenovo ThinkPad P16 Gen 2 running Ubuntu 22.04 and a Lenovo Yoga 7 on Arch Linux. The Raspberry Pi and the Yoga are no longer the target: the section below stays as reference for the tools that were set up on the Raspberry Pi.
+
+### How to use the Raspberry Pi
 
 Any and all ESP12 tinkering needed for this is in the [ESP12 setup guide](../project/telemetry/README.md).
 
@@ -31,3 +46,7 @@ ssh seemeflying@10.20.87.11
 # Tags
 
 #hardware
+
+# Sprint
+
+[Sprint 2](sprints/sprint_2.md)

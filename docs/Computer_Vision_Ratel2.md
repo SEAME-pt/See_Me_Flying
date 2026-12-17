@@ -18,7 +18,7 @@ Both detectors publish the same message, `vision_msgs/Detection2DArray` on `/per
 **You need**
 
 - The camera chain working: `ros2 topic hz /image_raw` shows frames from the receiver.
-- The drone powered from a LiPo (lithium polymer) battery, props off, VTX (video transmitter) on low power, for every step that needs the live feed. [Battery on or off](Battery_On_Off_Camera_Work.md) says which steps those are.
+- The drone powered from a LiPo (lithium polymer) battery, props off, VTX (video transmitter) on low power, for every step that needs the live feed.
 - A printer, a flat board (cardboard or foam board) and tape.
 - For milestones 2 and 3: internet on the host, and ideally an NVIDIA GPU (graphics processing unit) or a Google Colab account for training.
 
@@ -327,9 +327,9 @@ To keep a run for the report, record detections and the debug image together:
 ros2 bag record --topics /perception/detections /perception/debug_image -o run_ratel_v1
 ```
 
-**8.2 Laptop with an NVIDIA GPU.** The container needs GPU access (the NVIDIA Container Toolkit on the host) and `onnxruntime-gpu` with a matching CUDA (Compute Unified Device Architecture) instead of `onnxruntime`. The node uses every execution provider `onnxruntime` offers, so it picks the GPU on its own; its startup log then lists `CUDAExecutionProvider`. Compare inference time with the CPU run.
+**8.2 Laptop with an NVIDIA GPU.** This is the official setup: the drone carries no computer, and the official ground station is the Lenovo ThinkPad P16 Gen 2 with an NVIDIA GPU ([ground station](Groundstation.md)). The container needs GPU access (the NVIDIA Container Toolkit on the host) and `onnxruntime-gpu` with a matching CUDA (Compute Unified Device Architecture) instead of `onnxruntime`. The node uses every execution provider `onnxruntime` offers, so it picks the GPU on its own; its startup log then lists `CUDAExecutionProvider`. Compare inference time with the CPU run.
 
-**8.3 Raspberry Pi 5 with the Hailo AI HAT+ (Hardware Attached on Top).** The Hailo accelerator cannot run ONNX directly. The model goes through Hailo's toolchain first:
+**8.3 Raspberry Pi 5 with the Hailo AI HAT+ (Hardware Attached on Top).** Not the target: the Raspberry Pi was a development ground station only (see 8.2). These notes stay as reference. The Hailo accelerator cannot run ONNX directly. The model goes through Hailo's toolchain first:
 
 1. On an x86 Linux machine, install the Hailo Dataflow Compiler and Model Zoo from the Hailo Developer Zone (free account needed).
 2. Compile `best.onnx` to a `.hef` (Hailo Executable Format) file for the HAT's chip (`hailo8l` for the 13 TOPS (tera operations per second) version, `hailo8` for 26 TOPS). The compiler quantizes the model to INT8 (8-bit integers), using a calibration set: a few hundred of your own frames from `frames/raw`, not internet images.
@@ -380,7 +380,7 @@ Pretrained YOLO (`yolov8n.onnx`, 640, `CPUExecutionProvider`):
 | YOLO node exits at start | No model at `model_path` | Run step 6.2; check `ls ~/ros2_ws/models` |
 | YOLO node starts, no boxes ever | Confidence too high, or no class names in the model | Check the startup log for the class count; try `-p conf_threshold:=0.25` |
 | Boxes in the wrong place | Model is not YOLOv8/YOLO11 layout | Export a YOLOv8 or YOLO11 model, or adapt the decoder |
-| Detection rate far below camera rate | Inference too slow for 30 fps | Expected on CPU; use a smaller `imgsz` (for example 416) at export, or the GPU / Hailo |
+| Detection rate far below camera rate | Inference too slow for 30 fps | Expected on CPU; use a smaller `imgsz` (for example 416) at export, or the GPU (8.2) |
 | `frame age` grows over time | A queue somewhere: subscriber depth above 1 or a reliable QoS | Keep `SENSOR_QOS` with depth 1 on the image subscription |
 | colcon fails with "existing path cannot be removed" | The workspace was built once with `--symlink-install` and once without | `make ws-clean`, then build again without it |
 
@@ -393,3 +393,7 @@ Pretrained YOLO (`yolov8n.onnx`, 640, `CPUExecutionProvider`):
 # Tags
 
 #guides 
+
+# Sprint
+
+[Sprint 4](sprints/sprint_4.md)

@@ -15,7 +15,7 @@ There are two setups. Pick one and stick to it, because the drone's ESP must onl
 A. One laptop, direct:
    laptop ──drone Wi-Fi──► esp-link (192.168.4.1:23) ──UART──► FC
 
-B. Several tools, through the Raspberry Pi (ground station):
+B. Several tools, through the Raspberry Pi (gateway, used during development):
    laptops ─┐                               ┌─ USB ─► D1 Mini bridge ──drone Wi-Fi──► esp-link ──► FC
    ROS     ─┼──lab Wi-Fi──► Pi: msp_gateway ┘
    scripts ─┘         (port 5760)
@@ -517,3 +517,7 @@ INAV's messages are decoded in three places: `inav_telemetry.py` (Python), `msp_
 # Tags
 
 #guides
+
+# Sprint
+
+[Sprint 2](../../docs/sprints/sprint_2.md)
