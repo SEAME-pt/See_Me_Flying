@@ -64,15 +64,15 @@ When it came to present the results of this sprint our team opted to a model whe
 
 #### Dashboard demo
 
-<video src="DASHBOARD_VIDEO_URL" controls width="100%"></video>
+<video src="docs/extras/S4dashboard_demo.mp4" controls width="100%"></video>
 
 #### Computer vision demo
 
-<video src="YOLO_VIDEO_URL" controls width="100%"></video>
+<video src="docs/extras/S4yolo_demo.mp4" controls width="100%"></video>
 
 #### Flight demo
 
-<video src="FLIGHT_VIDEO_URL" controls width="100%"></video>
+<video src="docs/extras/S4_fligh_demo.mp4" controls width="100%"></video>
 
 # Tags
 
