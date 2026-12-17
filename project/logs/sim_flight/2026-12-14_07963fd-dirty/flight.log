@@ -1,0 +1,187 @@
+[INFO] [launch]: All log files can be found below /home/dev/.ros/log/2026-12-14-11-46-59-903937-409a8c99f102-1443
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: drone:=brook: /tmp/ws/install/drone_bringup/share/drone_bringup/airframes/brook/x3, flown by INAV (inav_model)
+[INFO] [gazebo-1]: process started with pid [1467]
+[INFO] [parameter_bridge-2]: process started with pid [1468]
+[INFO] [flow_model-3]: process started with pid [1469]
+[INFO] [fc_telemetry-4]: process started with pid [1482]
+[INFO] [estimator-5]: process started with pid [1483]
+[INFO] [link_model-6]: process started with pid [1484]
+[INFO] [inav_model-7]: process started with pid [1485]
+[INFO] [fc_bridge-8]: process started with pid [1486]
+[INFO] [watchdog-9]: process started with pid [1487]
+[INFO] [safety_manager-10]: process started with pid [1488]
+[INFO] [metrics_exporter-11]: process started with pid [1493]
+[INFO] [mission-12]: process started with pid [1494]
+test_1_sim_comes_up (test_sim_flight.TestSimFlight.test_1_sim_comes_up) ... [flow_model-3] [INFO] [1797248820.477387996] [flow_model]: flow quality from /tmp/ws/install/drone_bringup/share/drone_bringup/worlds/room_world_surfaces.yaml
+[inav_model-7] [INFO] [1797248820.501120637] [inav_model]: INAV from /tmp/ws/install/drone_bringup/share/drone_bringup/airframes/brook/INAV_diff_2026-12-11.txt, /tmp/ws/install/drone_bringup/share/drone_bringup/airframes/brook/INAV_for_ROS_flight.txt: NAV ALTHOLD + POSHOLD; sticks CRUISE, nav_manual_speed 50 cm/s, climb 30 cm/s, yaw_rate 60 deg/s
+[flow_model-3] [INFO] [1797248820.514677322] [flow_model]: flow_model running: /sim/ground_truth -> fc/optical_flow
+[estimator-5] [INFO] [1797248820.538237890] [estimator]: estimator running: flow + range + attitude -> fc/odom
+[link_model-6] [INFO] [1797248820.559160341] [link_model]: link: 10 Hz, 5 ms + up to 15 ms each way
+[safety_manager-10] [INFO] [1797248820.562224805] [safety_manager]: Priority: radio > manual > mission; timeout 0.30 s
+[metrics_exporter-11] [INFO] [1797248820.562655726] [metrics_exporter]: Metrics on http://127.0.0.1:9105/metrics
+[mission-12] [INFO] [1797248820.571501903] [mission]: Ready: mission/takeoff, mission/goto, mission/land
+[parameter_bridge-2] [INFO] [1797248821.218358261] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/X3/gazebo/command/twist (geometry_msgs/msg/Twist) -> /X3/gazebo/command/twist (gz.msgs.Twist)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.228095798] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/X3/enable (std_msgs/msg/Bool) -> /X3/enable (gz.msgs.Boolean)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.231390583] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.233430891] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/x3/odometry (gz.msgs.Odometry) -> /X3/odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.236238174] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/x3/odometry (gz.msgs.Odometry) -> /sim/ground_truth (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.237008804] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/fpv/image (gz.msgs.Image) -> /camera/image (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.240145543] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/fpv/depth (gz.msgs.Image) -> /sim/camera_depth (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248821.240792422] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/X3/rotor_states (gz.msgs.Model) -> /sim/rotor_states (sensor_msgs/msg/JointState)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797248825.230271156] [ros_gz_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
+[watchdog-9] [WARN] [1797248826.776020194] [watchdog]: No setpoint for 0.60 s: a real failsafe would command hover
+[parameter_bridge-2] [INFO] [1797248827.301187073] [ros_gz_bridge]: Passing message from ROS std_msgs/msg/Bool to Gazebo gz.msgs.Boolean (showing msg only once per type)
+ok
+test_2_on_the_ground_at_start (test_sim_flight.TestSimFlight.test_2_on_the_ground_at_start) ... ok
+test_3_takeoff (test_sim_flight.TestSimFlight.test_3_takeoff) ... on the ground: z 0.055 m, range 0.070 m
+[mission-12] [INFO] [1797248827.366482570] [mission]: takeoff accepted
+[mission-12] [INFO] [1797248827.420911580] [mission]: State: grounded -> takeoff (height 0.07 m)
+[safety_manager-10] [INFO] [1797248827.421628095] [safety_manager]: Active source: mission
+[fc_bridge-8] [INFO] [1797248827.493784288] [fc_bridge]: Setpoints received, following them
+[watchdog-9] [INFO] [1797248827.545725844] [watchdog]: Setpoints are back
+[mission-12] [INFO] [1797248833.013033532] [mission]: State: takeoff -> hold (height 1.15 m)
+ok
+test_4_hover_drift (test_sim_flight.TestSimFlight.test_4_hover_drift) ... ok
+test_5_square (test_sim_flight.TestSimFlight.test_5_square) ... takeoff: true height 1.163 m, rangefinder 1.152 m
+hover 10 s: drift 0.000 m, height 1.183..1.185 m (after the climb: up to 1.185 m), turned -0.0 deg
+[mission-12] [INFO] [1797248849.891843815] [mission]: goto accepted
+[mission-12] [INFO] [1797248849.948461514] [mission]: State: hold -> goto (height 1.18 m)
+[mission-12] [INFO] [1797248855.143213495] [mission]: State: goto -> hold (height 1.20 m)
+[mission-12] [INFO] [1797248855.224755087] [mission]: goto accepted
+[mission-12] [INFO] [1797248855.264425388] [mission]: State: hold -> goto (height 1.16 m)
+[mission-12] [INFO] [1797248859.316146081] [mission]: State: goto -> hold (height 1.20 m)
+side 1: forward 0.952 m, left 0.000 m, height 1.186 m, then turned 88.7 deg
+[mission-12] [INFO] [1797248859.386057867] [mission]: goto accepted
+[mission-12] [INFO] [1797248859.422559171] [mission]: State: hold -> goto (height 1.18 m)
+[mission-12] [INFO] [1797248863.747623775] [mission]: State: goto -> hold (height 1.19 m)
+[mission-12] [INFO] [1797248863.812402024] [mission]: goto accepted
+[mission-12] [INFO] [1797248863.852918146] [mission]: State: hold -> goto (height 1.17 m)
+[mission-12] [INFO] [1797248867.704162354] [mission]: State: goto -> hold (height 1.19 m)
+side 2: forward 0.978 m, left 0.029 m, height 1.188 m, then turned 88.8 deg
+[mission-12] [INFO] [1797248867.767304569] [mission]: goto accepted
+[mission-12] [INFO] [1797248867.807579497] [mission]: State: hold -> goto (height 1.20 m)
+[mission-12] [INFO] [1797248872.031851517] [mission]: State: goto -> hold (height 1.19 m)
+[mission-12] [INFO] [1797248872.101354059] [mission]: goto accepted
+[mission-12] [INFO] [1797248872.135192951] [mission]: State: hold -> goto (height 1.18 m)
+[mission-12] [INFO] [1797248876.263489381] [mission]: State: goto -> hold (height 1.20 m)
+side 3: forward 0.962 m, left 0.026 m, height 1.188 m, then turned 88.9 deg
+[mission-12] [INFO] [1797248876.344716899] [mission]: goto accepted
+[mission-12] [INFO] [1797248876.380145272] [mission]: State: hold -> goto (height 1.18 m)
+[mission-12] [INFO] [1797248881.246403268] [mission]: State: goto -> hold (height 1.20 m)
+[mission-12] [INFO] [1797248881.329152488] [mission]: goto accepted
+[mission-12] [INFO] [1797248881.370938774] [mission]: State: hold -> goto (height 1.19 m)
+[mission-12] [INFO] [1797248886.161001235] [mission]: State: goto -> hold (height 1.19 m)
+ok
+test_6_speed_capped_at_the_limit (test_sim_flight.TestSimFlight.test_6_speed_capped_at_the_limit) ... side 4: forward 0.959 m, left 0.022 m, height 1.188 m, then turned 88.8 deg
+square closes within 0.084 m, heading -6.7 deg
+[mission-12] [INFO] [1797248886.246223891] [mission]: goto accepted
+[mission-12] [INFO] [1797248886.288330038] [mission]: State: hold -> goto (height 1.18 m)
+[mission-12] [INFO] [1797248890.969438834] [mission]: State: goto -> hold (height 1.19 m)
+FAIL
+test_7_land (test_sim_flight.TestSimFlight.test_7_land) ... skipped 'test_6_speed_capped_at_the_limit failed'
+test_8_mission_dies_and_the_drone_stops (test_sim_flight.TestSimFlight.test_8_mission_dies_and_the_drone_stops) ... skipped 'test_6_speed_capped_at_the_limit failed'
+2 m/s asked: fastest 0.549 m/s (limit 0.5); whole flight: xy 0.549, z 0.300 (at 2.4 s after takeoff, height 0.64 m), yaw rate 0.527; commanded [0.584, 0.302, 2.924]
+[INFO] [gazebo-1]: process has finished cleanly [pid 1467]
+
+======================================================================
+FAIL: test_6_speed_capped_at_the_limit (test_sim_flight.TestSimFlight.test_6_speed_capped_at_the_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ws/src/drone_bringup/test/test_sim_flight.py", line 90, in run
+    test(self)
+  File "/tmp/ws/src/drone_bringup/test/test_sim_flight.py", line 397, in test_6_speed_capped_at_the_limit
+    self.assertLessEqual(sent, FC[limit] + 1e-6, f'fc_bridge sent over {limit}')
+AssertionError: 0.583686990577688 not less than or equal to 0.500001 : fc_bridge sent over max_speed_xy
+
+----------------------------------------------------------------------
+Ran 8 tests in 71.120s
+
+FAILED (failures=1, skipped=2)
+[INFO] [mission-12]: sending signal 'SIGINT' to process[mission-12]
+[INFO] [metrics_exporter-11]: sending signal 'SIGINT' to process[metrics_exporter-11]
+[INFO] [safety_manager-10]: sending signal 'SIGINT' to process[safety_manager-10]
+[INFO] [watchdog-9]: sending signal 'SIGINT' to process[watchdog-9]
+[INFO] [fc_bridge-8]: sending signal 'SIGINT' to process[fc_bridge-8]
+[INFO] [inav_model-7]: sending signal 'SIGINT' to process[inav_model-7]
+[INFO] [link_model-6]: sending signal 'SIGINT' to process[link_model-6]
+[INFO] [estimator-5]: sending signal 'SIGINT' to process[estimator-5]
+[INFO] [fc_telemetry-4]: sending signal 'SIGINT' to process[fc_telemetry-4]
+[INFO] [flow_model-3]: sending signal 'SIGINT' to process[flow_model-3]
+[INFO] [parameter_bridge-2]: sending signal 'SIGINT' to process[parameter_bridge-2]
+[watchdog-9] [INFO] [1797248891.262961498] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[fc_bridge-8] [INFO] [1797248891.264511047] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[link_model-6] Traceback (most recent call last):
+[link_model-6]   File "/tmp/ws/install/drone_sim/lib/drone_sim/link_model", line 33, in <module>
+[link_model-6]     sys.exit(load_entry_point('drone-sim==0.1.0', 'console_scripts', 'link_model')())
+[link_model-6]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[link_model-6]   File "/tmp/ws/install/drone_sim/lib/python3.12/site-packages/drone_sim/link_node.py", line 101, in main
+[link_model-6]     rclpy.spin(LinkNode())
+[link_model-6]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[link_model-6]     executor.spin_once()
+[link_model-6]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[link_model-6]     self._spin_once_impl(timeout_sec)
+[link_model-6]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[link_model-6]     handler, entity, node = self.wait_for_ready_callbacks(
+[link_model-6]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[link_model-6]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[link_model-6]     return next(self._cb_iter)
+[link_model-6]            ^^^^^^^^^^^^^^^^^^^
+[link_model-6]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 789, in _wait_for_ready_callbacks
+[link_model-6]     wait_set.wait(timeout_nsec)
+[link_model-6] KeyboardInterrupt
+[estimator-5] Traceback (most recent call last):
+[estimator-5]   File "/tmp/ws/install/drone_sim/lib/drone_sim/estimator", line 33, in <module>
+[estimator-5]     sys.exit(load_entry_point('drone-sim==0.1.0', 'console_scripts', 'estimator')())
+[estimator-5]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[estimator-5]   File "/tmp/ws/install/drone_sim/lib/python3.12/site-packages/drone_sim/estimator_node.py", line 61, in main
+[estimator-5]     rclpy.spin(EstimatorNode())
+[estimator-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[estimator-5]     executor.spin_once()
+[estimator-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[estimator-5]     self._spin_once_impl(timeout_sec)
+[estimator-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[estimator-5]     handler, entity, node = self.wait_for_ready_callbacks(
+[estimator-5]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[estimator-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[estimator-5]     return next(self._cb_iter)
+[estimator-5]            ^^^^^^^^^^^^^^^^^^^
+[estimator-5]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 789, in _wait_for_ready_callbacks
+[estimator-5]     wait_set.wait(timeout_nsec)
+[estimator-5] KeyboardInterrupt
+[flow_model-3] Traceback (most recent call last):
+[flow_model-3]   File "/tmp/ws/install/drone_sim/lib/drone_sim/flow_model", line 33, in <module>
+[flow_model-3]     sys.exit(load_entry_point('drone-sim==0.1.0', 'console_scripts', 'flow_model')())
+[flow_model-3]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[flow_model-3]   File "/tmp/ws/install/drone_sim/lib/python3.12/site-packages/drone_sim/flow_model.py", line 96, in main
+[flow_model-3]     rclpy.spin(FlowModel())
+[flow_model-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[flow_model-3]     executor.spin_once()
+[flow_model-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[flow_model-3]     self._spin_once_impl(timeout_sec)
+[flow_model-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[flow_model-3]     handler, entity, node = self.wait_for_ready_callbacks(
+[flow_model-3]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[flow_model-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[parameter_bridge-2] [INFO] [1797248891.270571921] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[flow_model-3]     return next(self._cb_iter)
+[flow_model-3]            ^^^^^^^^^^^^^^^^^^^
+[flow_model-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 789, in _wait_for_ready_callbacks
+[flow_model-3]     wait_set.wait(timeout_nsec)
+[flow_model-3] KeyboardInterrupt
+[ERROR] [estimator-5]: process has died [pid 1483, exit code -2, cmd '/tmp/ws/install/drone_sim/lib/drone_sim/estimator --ros-args --params-file /tmp/ws/install/drone_bringup/share/drone_bringup/config/sim.yaml --params-file /tmp/launch_params_m52l5jo4 -r fc/odom:=sim/onboard/odom -r fc/attitude:=sim/onboard/attitude -r fc/range:=sim/onboard/range -r fc/optical_flow:=sim/onboard/optical_flow -r fc/motors:=sim/onboard/motors -r fc/battery:=sim/onboard/battery -r fc/rc:=sim/onboard/rc'].
+[ERROR] [flow_model-3]: process has died [pid 1469, exit code -2, cmd '/tmp/ws/install/drone_sim/lib/drone_sim/flow_model --ros-args --params-file /tmp/ws/install/drone_bringup/share/drone_bringup/config/sim.yaml --params-file /tmp/launch_params_qp0rqliy --params-file /tmp/launch_params_slis_hdd -r fc/odom:=sim/onboard/odom -r fc/attitude:=sim/onboard/attitude -r fc/range:=sim/onboard/range -r fc/optical_flow:=sim/onboard/optical_flow -r fc/motors:=sim/onboard/motors -r fc/battery:=sim/onboard/battery -r fc/rc:=sim/onboard/rc'].
+[ERROR] [link_model-6]: process has died [pid 1484, exit code -2, cmd '/tmp/ws/install/drone_sim/lib/drone_sim/link_model --ros-args --params-file /tmp/ws/install/drone_bringup/share/drone_bringup/config/sim.yaml --params-file /tmp/launch_params_35z3rtmn --params-file /tmp/launch_params_id36kfve'].
+[INFO] [watchdog-9]: process has finished cleanly [pid 1487]
+[INFO] [fc_bridge-8]: process has finished cleanly [pid 1486]
+[INFO] [parameter_bridge-2]: process has finished cleanly [pid 1468]
+[INFO] [safety_manager-10]: process has finished cleanly [pid 1488]
+[INFO] [fc_telemetry-4]: process has finished cleanly [pid 1482]
+[INFO] [mission-12]: process has finished cleanly [pid 1494]
+[INFO] [metrics_exporter-11]: process has finished cleanly [pid 1493]
+[INFO] [inav_model-7]: process has finished cleanly [pid 1485]
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.000s
+
+NO TESTS RAN

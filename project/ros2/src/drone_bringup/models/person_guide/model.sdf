@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!--
+  The simulated person's guide: what /person/cmd_vel drives. Invisible; the actor
+  (models/person) walks after it with a walking animation.
+
+  Why two parts: a Gazebo actor has an animation but no physics, and only follows
+  scripted paths or a target. The guide is a plain model with physics: it takes
+  velocity commands (the keyboard, or person_walker) and bumps into
+  walls and tables, and the actor follows it.
+
+  Spawned by sim.launch.py person:=true, not part of any world, so the flight tests
+  do not change. /person/odometry (world frame) becomes /sim/person/ground_truth.
+-->
+<sdf version="1.9">
+  <model name="person_guide">
+    <link name="body">
+      <!-- A person-sized cylinder standing on the floor. The model's origin is 1.0 m up,
+           at the height of the actor's root (its torso), so the actor measures only the
+           distance along the floor to it: spawn it at z = 1.0, like the actor. -->
+      <pose>0 0 -0.15 0 0 0</pose>
+      <!-- Kept upright: pushed into a table, a real cylinder's inertia let it tip over
+           (35 deg) and stay leaning. Centre of mass at its feet and a huge inertia about
+           x and y make tipping it all but impossible; turning (z) stays a person's. -->
+      <inertial>
+        <pose>0 0 -0.8 0 0 0</pose>
+        <mass>70</mass>
+        <inertia>
+          <ixx>100000</ixx>
+          <iyy>100000</iyy>
+          <izz>1.4</izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <cylinder>
+            <radius>0.2</radius>
+            <length>1.7</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.01</mu>
+              <mu2>0.01</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+      <!-- No visual: what you see is the actor -->
+    </link>
+
+    <!-- Forward speed (linear.x, m/s) and turn rate (angular.z, rad/s), in the guide's
+         own frame, like the drone's twist -->
+    <plugin filename="gz-sim-velocity-control-system"
+            name="gz::sim::systems::VelocityControl">
+      <topic>/person/cmd_vel</topic>
+    </plugin>
+
+    <!-- Where the person really is: the answer the vision's estimate is checked against -->
+    <plugin filename="gz-sim-odometry-publisher-system"
+            name="gz::sim::systems::OdometryPublisher">
+      <odom_topic>/person/odometry</odom_topic>
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>person</robot_base_frame>
+      <dimensions>2</dimensions>
+    </plugin>
+  </model>
+</sdf>

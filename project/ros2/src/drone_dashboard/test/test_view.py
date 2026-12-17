@@ -23,7 +23,7 @@ def status(armed=False, link_ok=True, blockers=()):
     (status(), 0.1, 1, 'READY'),
     (status(blockers=['no_prearm']), 0.1, 1, 'BLOCKED'),
     (status(armed=True), 2.5, 1, view.NO_DATA),     # fc_bridge went quiet
-    (status(armed=True, link_ok=False), 0.1, 1, view.NO_DATA),  # INAV's last answer, old
+    (status(armed=True, link_ok=False), 0.1, 1, 'NO LINK'),  # INAV's last answer, old
     (None, None, 0, view.NO_DATA),                  # never heard of it
     (status(armed=True), 0.1, 2, view.TWO_BRIDGES),  # a teammate's sim on our domain
 ])

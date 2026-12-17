@@ -26,6 +26,12 @@
         },
         {
           "operator": "=",
+          "rawValue": "NO LINK",
+          "color": "#616161",
+          "label": "NO LINK: armed state unknown"
+        },
+        {
+          "operator": "=",
           "rawValue": "TWO FC_BRIDGES",
           "color": "#8e24aa",
           "label": "2 FC_BRIDGES: another stack on this domain"

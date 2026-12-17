@@ -5,6 +5,8 @@ SERVICE := dev
 in_ws    = $(COMPOSE) exec $(SERVICE) bash -c 'source /opt/ros/jazzy/setup.bash && cd ~/ros2_ws && $(1)'
 # make sim-test LINK=false (or sim-test-sensors): fly the tests without the Wi-Fi link model
 LINK ?= true
+# make sim-test DRONE=brook (or sim-test-sensors): fly them with our drone's airframe
+DRONE ?= x3
 
 .DEFAULT_GOAL := help
 
@@ -53,16 +55,19 @@ ws-clean: up ## Delete the workspace build/, install/ and log/
 test: up ## All tests (ROS + telemetry), like CI: results in project/logs/tests/
 	bash $(SCRIPTS)/run_tests.sh
 
-sim-test: ## Headless Gazebo flight test (nightly): results in project/logs/sim_flight/ [LINK=false]
-	SIM_LINK=$(LINK) bash $(SCRIPTS)/sim_flight_test.sh
+sim-test: ## Headless Gazebo flight test (nightly): results in project/logs/sim_flight/ [LINK=false] [DRONE=brook]
+	SIM_LINK=$(LINK) SIM_DRONE=$(DRONE) bash $(SCRIPTS)/sim_flight_test.sh
 
-sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_sensors/ [LINK=false]
-	SUITE=sensors SIM_LINK=$(LINK) bash $(SCRIPTS)/sim_flight_test.sh
+sim-test-sensors: ## Headless Gazebo sensor test: results in project/logs/sim_sensors/ [LINK=false] [DRONE=brook]
+	SUITE=sensors SIM_LINK=$(LINK) SIM_DRONE=$(DRONE) bash $(SCRIPTS)/sim_flight_test.sh
 
 # ========== simulation (Gazebo) ==========
 
 sim-keyboard: ws ## Gazebo + keyboard control (no radio: the drone starts armed)
 	bash $(SCRIPTS)/sim_keyboard.sh
+
+sim-person: ws ## Gazebo + a person walking in the room, the drone and the person each on a keyboard
+	bash $(SCRIPTS)/sim_person.sh
 
 sim-joy: ws ## Gazebo + joystick (RadioMaster Pocket over USB)
 	bash $(SCRIPTS)/sim_joy.sh
@@ -117,11 +122,18 @@ BENCH := python3 project/telemetry/msp_bench.py
 
 # Own ROS domain, like sim-dashboard: teammates' stacks on domain 6 can't mix in.
 DRONE_DOMAIN ?= 61
+# Wi-Fi power saving drops the drone link for 0.3-2 s at a time (Dec 4); a reboot
+# turns it back on. drone.launch.py prints this in red after the start-up text.
+WIFI_POWER_SAVE_CHECK = for i in $$(iw dev 2>/dev/null | awk '/Interface/ {print $$2}'); do \
+	iw dev $$i get power_save 2>/dev/null | grep -q ': on' && \
+	echo "WARNING: Wi-Fi power saving is on ($$i), it drops the drone link. Off: sudo iw dev $$i set power_save off"; \
+	done; true
 drone: ws monitor dashboard ## The drone: fc_bridge + FPV video + Grafana + Lichtblick + a bag [ARGS="rc_override:=true"] [CAMERA_DEVICE=/dev/videoN]
 	@echo "Grafana: http://localhost:3000   Lichtblick: http://localhost:8080/?ds=foxglove-websocket&ds.url=ws://localhost:8765"
 	@echo "Bags: project/logs/measurements/flights/"
 	@echo "To join (make shell): export ROS_DOMAIN_ID=$(DRONE_DOMAIN) ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 	$(COMPOSE) exec -e ROS_DOMAIN_ID=$(DRONE_DOMAIN) -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+		-e DRONE_WARNING="$$($(WIFI_POWER_SAVE_CHECK))" \
 		$(if $(CAMERA_DEVICE),-e CAMERA_DEVICE=$(CAMERA_DEVICE)) \
 		$(SERVICE) bash -c 'cd ~/ros2_ws && \
 		source /opt/ros/jazzy/setup.bash && source install/setup.bash && \
@@ -165,6 +177,6 @@ thrust-ramp: up ## PROPS ON, TETHERED, ALTHOLD off SA: find the hover throttle [
 	bash $(SCRIPTS)/thrust_ramp.sh $(ARGS)
 
 .PHONY: help up build down clean-volumes logs shell ws ws-clean test sim-test \
-	sim-keyboard sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
+	sim-keyboard sim-person sim-joy purge sim-gazebo sim-dashboard sim-wall sim-stop monitor monitor-stop dashboard \
 	drone bench wifi-rtt capture bench-mtf bench-mtf-summary \
 	bench-rc bench-armed motor-music thrust-ramp

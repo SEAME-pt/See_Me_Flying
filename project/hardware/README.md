@@ -120,14 +120,14 @@ We wired the ESP12, the ThoneFlow sensor and the ELRS receiver ourselves, during
 | Folder | What's in it |
 | --- | --- |
 | [`3d-print/`](3d-print/) | Mounts (`esp12.stl`, `pmw3901.stl`, `holder.stl`, `box.stl`) and the PrusaSlicer profiles for the Wanhao |
-| [`flight-controller/`](flight-controller/) | INAV `diff all` of 26 Oct 2026, the original Betaflight 4.5.1 backup, the accelerometer calibration, and the custom `ODDITYRCF7AIO` target build |
+| [`flight-controller/`](flight-controller/) | INAV `diff all` of 26 Oct and 11 Dec 2026, the ROS-flight proposal (`INAV_for_ROS_flight.txt`), the original Betaflight 4.5.1 backup, the accelerometer calibration, and the custom `ODDITYRCF7AIO` target build |
 | [`esc/`](esc/) | Bluejay ESC settings and the configurator log |
 | [`radio/`](radio/) | The ELRS 4.1.0 build flashed on the BETAFPV receiver |
 | [`wiring/`](wiring/) | The wiring diagram |
 
 ## Ground station
 
-The ground station is not a fixed computer but whichever machine is, at any point in time, ready to run everything we need for the drone to fly. [The ground station page](../../docs/Groundstation.md) explains it in more depth and shows how to connect to and use our Raspberry Pi.
+The official ground station for the end of the project is the Lenovo ThinkPad P16 Gen 2 (Intel Core i9-13980HX, 32 GB RAM, NVIDIA GPU). During development, other machines, including a Raspberry Pi 5, also ran the tools the drone needs. [The ground station page](../../docs/Groundstation.md) explains it in more depth and keeps the notes on the Raspberry Pi.
 
 [Sources](../../docs/Sources.md)
 

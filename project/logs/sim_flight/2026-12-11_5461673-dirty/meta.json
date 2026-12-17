@@ -1,0 +1,18 @@
+{
+  "kind": "sim_flight",
+  "name": null,
+  "date": "2026-12-11T11:09:02+00:00",
+  "host": "seame-5",
+  "commit": "54616737c013082c0d20f585519379de519a51ff",
+  "commit_short": "5461673",
+  "commit_subject": "Merge pull request #316 from SEAME-pt/sim_brook_physics",
+  "branch": "sim_brook_physics",
+  "uncommitted_code": [
+    "project/ros2/src/drone_bringup/test/test_sim_flight.py",
+    "project/ros2/src/drone_bringup/test/test_sim_sensors.py"
+  ],
+  "uncommitted_other": [
+    "Makefile",
+    "project/scripts/sim_flight_test.sh"
+  ]
+}

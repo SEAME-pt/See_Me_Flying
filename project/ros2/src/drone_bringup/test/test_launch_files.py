@@ -17,8 +17,9 @@ radio nodes, a node on wall time in the sim (or sim time on the real drone), a F
 dashboard that viewers could publish through,
 a source publishing on the wrong topic, a launch argument renamed (ros2 launch
 silently ignores unknown names, so the tests here refuse them), a package
-the launch needs but does not check for before starting Gazebo, and a drone:=
-that Gazebo would not pick up.
+the launch needs but does not check for before starting Gazebo, a drone:=
+that Gazebo would not pick up, and fc_bridge's commands not reaching Gazebo
+through INAV when the airframe flies with it.
 """
 
 import importlib.util
@@ -28,9 +29,10 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
+from drone_sim.person_walk import load_missions
 from launch import LaunchContext
 from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess,
-                            IncludeLaunchDescription, OpaqueFunction)
+                            IncludeLaunchDescription, OpaqueFunction, TimerAction)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.utilities import perform_substitutions
 from launch_ros.actions import Node
@@ -148,6 +150,8 @@ def started(actions):
     """Return {executable: arguments given to Node} of every node."""
     nodes = {}
     for action in actions:
+        if isinstance(action, TimerAction):   # started a little later
+            nodes.update(started(action.actions))
         if isinstance(action, RecordedNode):
             nodes[action.recorded['executable']] = action.recorded
     return nodes
@@ -354,7 +358,104 @@ def test_the_real_drone_has_no_airframe_to_pick():
     assert model_paths(launch(backend='inav', drone='brook')) == []
 
 
+def test_only_the_brook_flies_through_inav():
+    assert 'inav_model' not in started(launch())
+    assert 'inav_model' in started(launch(drone='brook'))
+    assert 'inav_model' not in started(launch(backend='inav', drone='brook'))   # the real one
+
+
+def test_the_brooks_inav_reads_its_own_settings():
+    brook = os.path.join(get_package_share_directory('drone_bringup'), 'airframes', 'brook')
+    node = started(launch(drone='brook'))['inav_model']
+    assert os.path.join(brook, 'inav_model.yaml') in files(node)
+    assert values(node)['airframe_dir'] == brook
+
+
+def test_inav_today_leaves_the_proposal_out():
+    assert values(started(launch(drone='brook'))['inav_model'])['proposal'] is True
+    assert values(started(launch(drone='brook', inav='today'))['inav_model'])['proposal'] is False
+
+
+def test_inav_refuses_other_settings():
+    # inav:= has no `choices` (see INAV_SETTINGS in sim.launch.py), so check it here.
+    with pytest.raises(RuntimeError, match='inav:=yesterday'):
+        launch(drone='brook', inav='yesterday')
+
+
+def test_with_inav_the_command_goes_through_it():
+    # fc_bridge -> link_model -> inav_model -> Gazebo (gz_twist_topic, its default).
+    nodes = started(launch(drone='brook'))
+    into_inav = values(nodes['inav_model'])['command_topic']
+    assert values(nodes['fc_bridge'])['gz_twist_topic'] == '/sim/onboard/command'
+    assert values(nodes['link_model'])['gz_twist_topic'] == into_inav
+    assert 'gz_twist_topic' not in values(nodes['inav_model'])
+    # Without the link: fc_bridge -> inav_model -> Gazebo.
+    nodes = started(launch(drone='brook', link='false'))
+    assert values(nodes['fc_bridge'])['gz_twist_topic'] == into_inav
+    # The X3: straight on, as before.
+    assert 'gz_twist_topic' not in values(started(launch())['link_model'])
+
+
 # ---------- how the nodes are wired ----------
+
+def command_text(process):
+    """Return the command line of an ExecuteProcess, as one string."""
+    return ' '.join(sub.text for part in process.cmd for sub in part)
+
+
+def test_person_only_when_asked():
+    # person:=true spawns the guide, then the actor, in the world Gazebo runs,
+    # bridges /person/cmd_vel and its ground truth with a bridge of its own, and
+    # starts the walker that drives it.
+    def person_parts(actions):
+        spawns = [command_text(a) for a in actions
+                  if type(a) is ExecuteProcess and 'person_guide' in command_text(a)]
+        bridges = [a.recorded for a in actions if isinstance(a, RecordedNode)
+                   and a.recorded.get('name') == 'person_bridge']
+        walkers = [a.recorded for a in actions if isinstance(a, RecordedNode)
+                   and a.recorded.get('executable') == 'person_walker']
+        return spawns, bridges, walkers
+
+    assert person_parts(launch()) == ([], [], [])
+    spawns, bridges, walkers = person_parts(launch(person='true'))
+    assert len(spawns) == 1 and len(bridges) == 1 and len(walkers) == 1
+    spawn = spawns[0]
+    assert '/world/room_world/create' in spawn   # the name inside room_world.sdf
+    guide, actor = (spawn.index(f'name: "{n}"') for n in ('person_guide', 'person'))
+    assert guide < actor, 'the actor follows the guide by name: spawn the guide first'
+    for name in ('person_guide', 'person'):
+        sdf = os.path.join(get_package_share_directory('drone_bringup'), 'models', name,
+                           'model.sdf')
+        assert f'sdf_filename: "{sdf}"' in spawn and os.path.isfile(sdf), sdf
+    (config,) = [p['config_file'] for p in bridges[0]['parameters']]
+    with open(config) as f:
+        topics = {t['ros_topic_name'] for t in yaml.safe_load(f)}
+    assert topics == {'/person/cmd_vel', '/sim/person/ground_truth'}
+    walker = {k: v for p in walkers[0]['parameters'] for k, v in p.items()}
+    assert walker['use_sim_time'] is True and walker['mission'] == ''
+    assert os.path.isfile(walker['missions_file']), walker['missions_file']
+
+
+def test_person_mission_is_checked():
+    # The missions shipped are valid, and a mission's name is checked before any start
+    (walker,) = [a.recorded for a in launch(person='true', person_mission='tour')
+                 if isinstance(a, RecordedNode)
+                 and a.recorded.get('executable') == 'person_walker']
+    params = {k: v for p in walker['parameters'] for k, v in p.items()}
+    assert params['mission'] == 'tour'
+    with open(params['missions_file']) as f:
+        missions = load_missions(yaml.safe_load(f))
+    assert {'approach', 'cross', 'tour'} <= set(missions)
+    with pytest.raises(RuntimeError, match='person_mission:=nowhere'):
+        launch(person='true', person_mission='nowhere')
+
+
+def test_person_is_sim_only_and_checked():
+    actions = launch(backend='inav', radio='false', person='true')
+    assert not [a for a in actions if type(a) is ExecuteProcess]
+    with pytest.raises(RuntimeError, match='person:=yes'):
+        launch(person='yes')
+
 
 def test_each_source_publishes_on_its_own_topic():
     # safety_manager picks one of them and is the only publisher to fc_bridge.

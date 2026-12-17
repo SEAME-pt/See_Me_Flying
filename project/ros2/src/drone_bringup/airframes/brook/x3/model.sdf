@@ -6,11 +6,11 @@
      explained where it is. sim.launch.py puts airframes/brook first on
      Gazebo's model path, so model://x3 finds this file instead of models/x3.
 
-     Step 2 of #285: the body changes, the flying does not. Gazebo's
-     controller gains are scaled with the mass and inertia so the drone
-     responds exactly like the X3 (a lighter body with the same gains would
-     react 5x faster). Numbers marked PLACEHOLDER are estimates until the
-     drone is weighed and measured. -->
+     #285: step 2 gave it the Brook's body, step 4 its INAV. sim.launch.py
+     starts inav_model for this airframe (../inav_model.yaml): it flies
+     fc_bridge's commands the way the drone's INAV would, and Gazebo's
+     velocity controller (at the end) only follows that flight. Numbers
+     marked PLACEHOLDER are estimates until the drone is weighed and measured. -->
 <sdf version="1.6">
     <model name="x3">
         <pose>0 0 0.053302 0 0 0</pose>
@@ -414,8 +414,9 @@
                1.5x). It hovers at half speed (the X3 at 83 %).
              - momentConstant: yaw torque per newton of thrust. It grows with
                the prop's size: 0.006 m for 2.5" props (estimate; X3 0.016).
-             - rotorDragCoefficient: drag from the spinning rotors, 0.14 /s per
-               kg like the X3 (step 4 raises it to the ~0.4 a ducted whoop has).
+             - rotorDragCoefficient: drag from the spinning rotors. 0.4 /s at hover
+               speed (4 x 7.25e-05 x 400 rad/s / 0.290 kg), the ~0.4 a ducted whoop
+               has (estimate; the X3 has 0.14). inav_model.yaml's drag is this.
              - rollingMomentCoefficient: the X3's effect, scaled to this inertia.
              - Motor lag (timeConstantUp/Down): the X3's, plausible for small motors. -->
         <plugin
@@ -432,7 +433,7 @@
           <momentConstant>0.006</momentConstant>
           <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
           <actuator_number>0</actuator_number>
-          <rotorDragCoefficient>2.537e-05</rotorDragCoefficient>
+          <rotorDragCoefficient>7.25e-05</rotorDragCoefficient>
           <rollingMomentCoefficient>1.6e-08</rollingMomentCoefficient>
           <motorSpeedPubTopic>motor_speed/0</motorSpeedPubTopic>
           <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
@@ -452,7 +453,7 @@
           <momentConstant>0.006</momentConstant>
           <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
           <actuator_number>1</actuator_number>
-          <rotorDragCoefficient>2.537e-05</rotorDragCoefficient>
+          <rotorDragCoefficient>7.25e-05</rotorDragCoefficient>
           <rollingMomentCoefficient>1.6e-08</rollingMomentCoefficient>
           <motorSpeedPubTopic>motor_speed/1</motorSpeedPubTopic>
           <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
@@ -472,7 +473,7 @@
           <momentConstant>0.006</momentConstant>
           <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
           <actuator_number>2</actuator_number>
-          <rotorDragCoefficient>2.537e-05</rotorDragCoefficient>
+          <rotorDragCoefficient>7.25e-05</rotorDragCoefficient>
           <rollingMomentCoefficient>1.6e-08</rollingMomentCoefficient>
           <motorSpeedPubTopic>motor_speed/2</motorSpeedPubTopic>
           <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
@@ -492,7 +493,7 @@
           <momentConstant>0.006</momentConstant>
           <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
           <actuator_number>3</actuator_number>
-          <rotorDragCoefficient>2.537e-05</rotorDragCoefficient>
+          <rotorDragCoefficient>7.25e-05</rotorDragCoefficient>
           <rollingMomentCoefficient>1.6e-08</rollingMomentCoefficient>
           <motorSpeedPubTopic>motor_speed/3</motorSpeedPubTopic>
           <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
@@ -587,13 +588,25 @@
           <commandSubTopic>gazebo/command/twist</commandSubTopic>
           <enableSubTopic>enable</enableSubTopic>
           <comLinkName>X3/base_link</comLinkName>
-          <!-- The X3's gains are forces and torques. To fly exactly like it:
-               velocityGain x 0.290 / 1.524 kg (mass), attitude and rate gains x
-               this drone's inertia / the X3's (1/105 roll, 1/207 pitch, 1/173 yaw). -->
-          <velocityGain>0.5138 0.5138 0.5138</velocityGain>
-          <attitudeGain>0.01913 0.01451 0.000865</attitudeGain>
-          <angularRateGain>0.003826 0.002515 0.001038</angularRateGain>
-          <maximumLinearAcceleration>2 2 2</maximumLinearAcceleration>
+          <!-- INAV flies this drone (drone_sim/inav_model_node.py): it sends what
+               INAV would fly, and this controller only has to follow it closely.
+               - velocityGain: pushes with velocityGain / mass x (command - velocity),
+                 5 /s here (1.45 / 0.290 kg), inav_model.yaml's track_gain. The X3
+                 has 0.34 /s: it eases into a new speed over ~3 s, INAV in ~0.5 s.
+               - attitude and rate gains (torques): roll and pitch as stiff as a
+                 flight controller's angle loop, gain / inertia = 20^2 and 2 x 0.7 x 20
+                 (20 rad/s, damping 0.7). The X3's, scaled to this inertia (0.019 and
+                 0.0145), were so soft that the rotors' drag, acting 1.6 cm below the
+                 centre of mass, tilted the drone 3-4 deg forward in flight: it flew
+                 0.1 m/s faster than asked (0.66 m/s in the speed test). Yaw is the
+                 X3's scaled (1/173): turning lags its command by inertia zz / rate
+                 gain z = 0.55 s, inav_model.yaml's yaw_lag.
+               - maximumLinearAcceleration: INAV's own limits, 6.9 m/s^2 sideways
+                 (nav_mc_bank_angle 35 deg) and 4.9 up and down (half a g). -->
+          <velocityGain>1.45 1.45 1.45</velocityGain>
+          <attitudeGain>0.1364 0.1364 0.000865</attitudeGain>
+          <angularRateGain>0.00955 0.00955 0.001038</angularRateGain>
+          <maximumLinearAcceleration>6.9 6.9 4.9</maximumLinearAcceleration>
 
           <rotorConfiguration>
             <rotor>

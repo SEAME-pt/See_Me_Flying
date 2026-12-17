@@ -101,10 +101,10 @@ like it (the speed fading out, a growing uncertainty, an "invalid" flag within
 
 **Known limitations.**
 
-- The sim's rangefinder, and the height `flow_model` uses, assume a flat
-  floor: over a table, nothing sees the top 0.78 m higher. Quality 0 over the
-  tables makes this harmless for the flow, but the real drone loses its height
-  reference there too. An obstacle-aware rangefinder is future work.
+- The sim's rangefinder, and the height `flow_model` uses, measure down to
+  whatever is under the drone (`sim/surface_height`: the floor, or a table top
+  0.78 m higher), like the real one. Over a table the mission sees the ground
+  jump up and climbs to keep its height; the sensor test measures by how much.
 - The room model has no textures yet (`room.mtl` is missing, and Gazebo loads
   the STL, which can't carry them), so the quality comes from the surfaces
   file, not from what a camera would see. The room gets textures next sprint;
@@ -151,11 +151,15 @@ ros2 action send_goal /mission/land drone_interfaces/action/Land "{}"
 `make sim-test-sensors` flies the same checks headless, in a throwaway
 container, with no commands to type, in `room_world` (the sim's default
 world). It is also run every night in CI (the `gazebo-sensors` job of
-`.github/workflows/nightly.yml`).
+`.github/workflows/nightly.yml`). `make sim-test-sensors DRONE=brook` flies
+it on our drone through its INAV ([Sim airframes and INAV](SIM_Airframes_INAV.md)):
+INAV glides past a stop, so the lane margin is 0.3 m instead of 0.2, and it
+ignores very slow sticks, so the creeps ask for the speed INAV really flies
+at 1 and 3 cm/s (2.2 and 4.2 cm/s).
 
 | Step | What it measures |
 |---|---|
-| Into the carpet lane | Moves to y = 2.7, carpet from wall to wall, so the next four steps never cross a table |
+| Into the carpet lane | Moves to y = 2.3, carpet from wall to wall, so the next four steps never cross a table |
 | Hover 10 s | `fc/odom` height against the true height, and its vertical speed |
 | 4 m pass at 0.3 m/s | flow speed error while the speed is steady, and estimate drift |
 | Creep at 1 cm/s for 60 s | how much of a slow movement the estimate misses |
@@ -180,7 +184,7 @@ noise: about two thirds of the readings land within ±σ of the true value.
 |---|---|---|
 | `range_min` | 0.02 m | MTF-02P spec |
 | `range_max` | 6.0 m | MTF-02P spec |
-| `range_noise` | 0.01 m (σ) | Placeholder from "±2 cm under 2 m"; replace with bench data |
+| `range_noise` | 0.01 m (σ) | Still the placeholder from "±2 cm under 2 m". The bench measured 0.5 cm (8 runs at rest, Dec 4, `project/logs/measurements/mtf_still/`), now `fc_bridge`'s default; `sim.yaml` should drop to 0.005 |
 | `range_fov` | 0.070 rad | 2° half-angle, so a 4° full cone |
 | `min_height` | 0.08 m | MTF-02P spec: closer than this, the flow reports quality 0 (no usable data) |
 | `max_flow_rate` | 7.0 rad/s | MTF-02P spec: 7 m/s at 1 m; faster than this, quality 0 |
